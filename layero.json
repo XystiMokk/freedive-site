@@ -1,0 +1,6 @@
+{
+  "runtime": "node_web",
+  "startCommand": "node server.js",
+  "installCommand": "npm install",
+  "port": 3000
+}
