@@ -13,7 +13,7 @@ const crypto   = require('crypto');
 const PORT           = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_HASH     = process.env.ADMIN_PASSWORD_HASH || '';
-const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || '';
+const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || 'kravcenko_112333_ui_02923_yeasfdczz';
 
 /* ---------- ПОДКЛЮЧЕНИЕ К TURSO ---------- */
 const dbUrl = process.env.TURSO_DATABASE_URL || 'file:./data/data.sqlite';
