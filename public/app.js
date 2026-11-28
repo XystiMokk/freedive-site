@@ -138,39 +138,37 @@ function toggleAdmin() {
   
   // Если закрываем панель — выходим из аккаунта (удаляем токен)
   if (!panel.classList.contains('open')) {
-    localStorage.removeItem('adminToken');
     document.getElementById('adminLogin').style.display = 'block';
     document.getElementById('adminContent').style.display = 'none';
     document.getElementById('adminPass').value = '';
     document.getElementById('loginMsg').textContent = '';
   }
 }
-
-async function loginAdmin() {
+async function loginAdmin(){
   const pass = document.getElementById('adminPass').value;
-  const msg = document.getElementById('loginMsg');
-  msg.textContent = 'Проверяем...';
-  
+  const msg  = document.getElementById('loginMsg');
   try {
-    const res = await fetch(`${API_URL}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const r = await fetch('/api/admin/login', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ password: pass })
     });
     
-    if (res.ok) {
-      const data = await res.json();
-      localStorage.setItem('adminToken', data.token); // Сохраняем токен
-      
-      document.getElementById('adminLogin').style.display = 'none';
-      document.getElementById('adminContent').style.display = 'block';
-      msg.textContent = '';
-      loadNews(); loadEvents(); loadActivities(); loadAbout(); loadRequests();
-    } else {
-      msg.textContent = '❌ Неверный пароль';
-    }
-  } catch (err) {
-    msg.textContent = '❌ Ошибка сервера';
+    if(!r.ok) throw new Error('Auth failed');
+    
+    msg.textContent = 'Успешный вход!';
+    document.getElementById('adminPass').value = '';
+    
+    // Принудительно открываем админку
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminContent').style.display = 'block';
+    
+    // Загружаем данные
+    if (typeof renderAdminAll === 'function') renderAdminAll();
+    
+  } catch (e) {
+    console.error(e);
+    msg.textContent = '❌ Неверный пароль';
   }
 }
 
@@ -178,17 +176,9 @@ function adminTab(name) {
   document.querySelectorAll('.admin-section').forEach(s => s.style.display = 'none');
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById('admin-' + name).style.display = 'block';
-  event.target.classList.add('active');
-  if (name === 'news') loadNews();
-  if (name === 'events') loadEvents();
-  if (name === 'activities') loadActivities();
-  if (name === 'about') loadAbout();
-  if (name === 'requests') loadRequests();
-}
-
+    if (name === 'requests') renderRequestsAdmin();
 // Вспомогательная функция для заголовков с токеном
 function getAuthHeaders() {
-  const token = localStorage.getItem('adminToken');
   return { 'Authorization': `Bearer ${token}` };
 }
 
