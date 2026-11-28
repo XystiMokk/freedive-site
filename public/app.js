@@ -177,7 +177,7 @@ function adminTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById('admin-' + name).style.display = 'block';
     if (name === 'requests') renderRequestsAdmin();
-// Вспомогательная функция для заголовков с токеном
+} // Вспомогательная функция для заголовков с токеном
 function getAuthHeaders() {
   return { 'Authorization': `Bearer ${token}` };
 }
