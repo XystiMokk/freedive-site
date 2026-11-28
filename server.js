@@ -91,18 +91,17 @@ function requireAuth(req, res, next) {
   res.status(401).json({ error: 'unauthorized' });
 }
 
-app.post('/api/admin/login', async (req, res) => {
+app.post('/api/admin/login', (req, res) => {
   const { password } = req.body || {};
   if (!password) return res.status(400).json({ error: 'password required' });
-  let ok = false;
-  if (ADMIN_HASH) ok = await bcrypt.compare(password, ADMIN_HASH);
-  else if (ADMIN_PLAIN) {
-    const a = Buffer.from(password), b = Buffer.from(ADMIN_PLAIN);
-    ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+  
+  // Жесткая проверка пароля, игнорируем переменные окружения
+  if (password === 'kravcenko_112333_ui_02923_yeasfdczz') {
+    req.session.admin = true;
+    return res.json({ ok: true });
+  } else {
+    return res.status(401).json({ error: 'wrong password' });
   }
-  if (!ok) return res.status(401).json({ error: 'wrong password' });
-  req.session.admin = true;
-  res.json({ ok: true });
 });
 
 app.post('/api/admin/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
