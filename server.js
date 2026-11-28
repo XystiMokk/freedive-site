@@ -1,177 +1,221 @@
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const fs = require('fs');
-const multer = require('multer');
-const jwt = require('jsonwebtoken'); // Подключаем JWT
-const db = require('./database');
+const express  = require('express');
+const session  = require('express-session');
+const multer   = require('multer');
+const bcrypt   = require('bcryptjs');
+const { createClient } = require('@libsql/client');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary-v2');
+const path     = require('path');
+const crypto   = require('crypto');
 
-const app = express();
-const PORT = process.env.PORT || 3001;
-const JWT_SECRET = 'super-secret-key-change-me-later'; // Секретный ключ для токенов
+/* ---------- КОНФИГ ---------- */
+const PORT           = Number(process.env.PORT || 3000);
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const ADMIN_HASH     = process.env.ADMIN_PASSWORD_HASH || '';
+const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || '';
 
-const uploadDir = path.join(__dirname, 'public', 'uploads');
-if (!fs.existsSync(uploadDir)) { fs.mkdirSync(uploadDir, { recursive: true }); }
+/* ---------- ПОДКЛЮЧЕНИЕ К TURSO ---------- */
+const dbUrl = process.env.TURSO_DATABASE_URL || 'file:./data/data.sqlite';
+const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
+const db = createClient({ url: dbUrl, authToken: authToken });
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
+// Инициализация таблиц
+async function initDb() {
+  await db.execute(`CREATE TABLE IF NOT EXISTS news(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL, text TEXT NOT NULL,
+    image TEXT, date TEXT NOT NULL
+  );`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS events(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL, text TEXT NOT NULL,
+    image TEXT, date TEXT NOT NULL
+  );`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS requests(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fio TEXT NOT NULL, contact TEXT NOT NULL, message TEXT NOT NULL,
+    reply TEXT, created_at TEXT NOT NULL
+  );`);
+  
+  const newsCount = await db.execute('SELECT COUNT(*) as c FROM news');
+  if (newsCount.rows[0].c === 0) {
+    await db.execute("INSERT INTO news(title,text,date) VALUES('Старт сезона 2026', 'Открыта запись на тренировки.', '2026-11-01')");
+  }
+  const eventCount = await db.execute('SELECT COUNT(*) as c FROM events');
+  if (eventCount.rows[0].c === 0) {
+    await db.execute("INSERT INTO events(title,text,date) VALUES('Погружение на озере Ергалах', 'Зимний выезд.', '2026-12-15')");
+  }
+}
+initDb().catch(console.error);
+
+/* ---------- НАСТРОЙКА CLOUDINARY (ЗАГРУЗКА ФОТО) ---------- */
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
-const upload = multer({ storage });
 
-app.use(cors());
-app.use(express.json());
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'freedive-uploads',
+    allowed_formats: ['jpg', 'png', 'webp', 'gif', 'jpeg'],
+    public_id: (req, file) => `${Date.now()}-${file.originalname.split('.')[0]}`,
+  },
+});
+
+const upload = multer({ storage: storage });
+
+/* ---------- APP ---------- */
+const app = express();
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use(session({
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 1000 * 60 * 60 * 8 }
+}));
+
+// Статика (фронтенд)
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.use((req, res, next) => { console.log(`${new Date().toISOString()} ${req.method} ${req.url}`); next(); });
+// Health-check для cron-job.org
+app.get('/health', (req, res) => res.status(200).send('OK'));
 
-/* ======================= JWT АВТОРИЗАЦИЯ ======================= */
-// 1. Маршрут для входа (проверка пароля и выдача токена)
-app.post('/api/login', (req, res) => {
-  const { password } = req.body;
-  
-  // Ваш новый пароль
-  if (password === 'kravcenko_112333_ui_02923_yeasfdczz') {
-    const token = jwt.sign({ role: 'admin' }, JWT_SECRET, { expiresIn: '24h' }); // Токен живет 24 часа
-    res.json({ token });
-  } else {
-    res.status(401).json({ error: 'Неверный пароль' });
+/* ---------- AUTH ---------- */
+function requireAuth(req, res, next) {
+  if (req.session && req.session.admin) return next();
+  res.status(401).json({ error: 'unauthorized' });
+}
+
+app.post('/api/admin/login', async (req, res) => {
+  const { password } = req.body || {};
+  if (!password) return res.status(400).json({ error: 'password required' });
+  let ok = false;
+  if (ADMIN_HASH) ok = await bcrypt.compare(password, ADMIN_HASH);
+  else if (ADMIN_PLAIN) {
+    const a = Buffer.from(password), b = Buffer.from(ADMIN_PLAIN);
+    ok = a.length === b.length && crypto.timingSafeEqual(a, b);
   }
+  if (!ok) return res.status(401).json({ error: 'wrong password' });
+  req.session.admin = true;
+  res.json({ ok: true });
 });
 
-// 2. Функция-защитник (проверяет токен перед выполнением запроса)
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Ожидаем формат "Bearer <токен>"
-  
-  if (!token) return res.status(401).json({ error: 'Доступ запрещен. Нет токена.' });
-  
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Недействительный или просроченный токен.' });
-    req.user = user;
-    next(); // Если токен верный — пропускаем запрос дальше
-  });
-};
+app.post('/api/admin/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
+app.get('/api/admin/me', (req, res) => res.json({ admin: !!(req.session && req.session.admin) }));
 
-/* ======================= НОВОСТИ ======================= */
-app.get('/api/news', (req, res) => { db.all("SELECT * FROM news ORDER BY date DESC", [], (err, rows) => res.json(rows)); });
-
-app.post('/api/news', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text } = req.body;
-  const date = new Date().toISOString().slice(0, 10);
-  const image = req.file ? `/uploads/${req.file.filename}` : null;
-  db.run("INSERT INTO news (title, text, date, image) VALUES (?, ?, ?, ?)", [title, text, date, image], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID });
-  });
+/* ---------- ПУБЛИЧНЫЕ API ---------- */
+app.get('/api/news', async (req, res) => {
+  const per = Math.max(1, Math.min(50, Number(req.query.per) || 3));
+  const page = Math.max(0, Number(req.query.page) || 0);
+  try {
+    const totalResult = await db.execute('SELECT COUNT(*) as c FROM news');
+    const total = totalResult.rows[0].c;
+    const pages = Math.max(1, Math.ceil(total / per));
+    const itemsResult = await db.execute({
+      sql: 'SELECT * FROM news ORDER BY date DESC, id DESC LIMIT ? OFFSET ?',
+      args: [per, page * per]
+    });
+    res.json({ page, pages, total, items: itemsResult.rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.put('/api/news/:id', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text, existingImage } = req.body;
-  const image = req.file ? `/uploads/${req.file.filename}` : existingImage;
-  db.run("UPDATE news SET title=?, text=?, image=? WHERE id=?", [title, text, image, req.params.id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ success: true });
-  });
+app.get('/api/events', async (_req, res) => {
+  try {
+    const result = await db.execute('SELECT * FROM events ORDER BY date ASC, id ASC');
+    res.json({ items: result.rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.delete('/api/news/:id', authenticateToken, (req, res) => { 
-  db.run("DELETE FROM news WHERE id=?", req.params.id, () => res.json({success:true})); 
+app.post('/api/requests', async (req, res) => {
+  const { fio, contact, message } = req.body || {};
+  if (!fio || !contact || !message) return res.status(400).json({ error: 'missing fields' });
+  try {
+    await db.execute({
+      sql: 'INSERT INTO requests(fio,contact,message,created_at) VALUES(?,?,?,?)',
+      args: [String(fio).slice(0,200), String(contact).slice(0,200), String(message).slice(0,5000), new Date().toISOString()]
+    });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* ======================= СОБЫТИЯ ======================= */
-app.get('/api/events', (req, res) => { db.all("SELECT * FROM events ORDER BY date DESC", [], (err, rows) => res.json(rows)); });
-
-app.post('/api/events', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text, date } = req.body;
-  const eventDate = date || new Date().toISOString().slice(0, 10);
-  const image = req.file ? `/uploads/${req.file.filename}` : null;
-  db.run("INSERT INTO events (title, text, date, image) VALUES (?, ?, ?, ?)", [title, text, eventDate, image], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID });
-  });
+/* ---------- АДМИН: ЗАПРОСЫ ---------- */
+app.get('/api/admin/requests', requireAuth, async (_req, res) => {
+  try {
+    const result = await db.execute('SELECT * FROM requests ORDER BY id DESC');
+    res.json({ items: result.rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.put('/api/events/:id', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text, date, existingImage } = req.body;
-  const eventDate = date || new Date().toISOString().slice(0, 10);
-  const image = req.file ? `/uploads/${req.file.filename}` : existingImage;
-  db.run("UPDATE events SET title=?, text=?, date=?, image=? WHERE id=?", [title, text, eventDate, image, req.params.id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ success: true });
-  });
+app.post('/api/admin/requests/:id/reply', requireAuth, async (req, res) => {
+  const { reply } = req.body || {};
+  if (!reply) return res.status(400).json({ error: 'empty' });
+  try {
+    await db.execute({ sql: 'UPDATE requests SET reply=? WHERE id=?', args: [String(reply).slice(0,5000), Number(req.params.id)] });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.delete('/api/events/:id', authenticateToken, (req, res) => { 
-  db.run("DELETE FROM events WHERE id=?", req.params.id, () => res.json({success:true})); 
+app.delete('/api/admin/requests/:id', requireAuth, async (req, res) => {
+  try {
+    await db.execute({ sql: 'DELETE FROM requests WHERE id=?', args: [Number(req.params.id)] });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* ======================= АКТИВНОСТИ ======================= */
-app.get('/api/activities', (req, res) => { db.all("SELECT * FROM activities", [], (err, rows) => res.json(rows)); });
-
-app.post('/api/activities', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text } = req.body;
-  const image = req.file ? `/uploads/${req.file.filename}` : null;
-  db.run("INSERT INTO activities (title, text, image) VALUES (?, ?, ?)", [title, text, image], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID });
-  });
+/* ---------- АДМИН: НОВОСТИ ---------- */
+app.post('/api/admin/news', requireAuth, upload.single('image'), async (req, res) => {
+  const { title, text, date } = req.body || {};
+  if (!title || !text) return res.status(400).json({ error: 'missing' });
+  // Берем прямую ссылку из Cloudinary
+  const image = req.file ? req.file.path : null; 
+  try {
+    const info = await db.execute({
+      sql: 'INSERT INTO news(title,text,image,date) VALUES(?,?,?,?)',
+      args: [title, text, image, date || new Date().toISOString().slice(0,10)]
+    });
+    res.json({ ok: true, id: info.lastInsertRowid });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.put('/api/activities/:id', authenticateToken, upload.single('image'), (req, res) => {
-  const { title, text, existingImage } = req.body;
-  const image = req.file ? `/uploads/${req.file.filename}` : existingImage;
-  db.run("UPDATE activities SET title=?, text=?, image=? WHERE id=?", [title, text, image, req.params.id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ success: true });
-  });
+app.delete('/api/admin/news/:id', requireAuth, async (req, res) => {
+  try {
+    // Удаляем из БД (картинки в облаке можно почистить вручную, чтобы не усложнять код)
+    await db.execute({ sql: 'DELETE FROM news WHERE id=?', args: [Number(req.params.id)] });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.delete('/api/activities/:id', authenticateToken, (req, res) => { 
-  db.run("DELETE FROM activities WHERE id=?", req.params.id, () => res.json({success:true})); 
+/* ---------- АДМИН: СОБЫТИЯ ---------- */
+app.post('/api/admin/events', requireAuth, upload.single('image'), async (req, res) => {
+  const { title, text, date } = req.body || {};
+  if (!title || !text) return res.status(400).json({ error: 'missing' });
+  const image = req.file ? req.file.path : null;
+  try {
+    const info = await db.execute({
+      sql: 'INSERT INTO events(title,text,image,date) VALUES(?,?,?,?)',
+      args: [title, text, image, date || new Date().toISOString().slice(0,10)]
+    });
+    res.json({ ok: true, id: info.lastInsertRowid });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* ======================= О НАС ======================= */
-app.get('/api/about', (req, res) => { db.all("SELECT * FROM about", [], (err, rows) => res.json(rows)); });
-
-app.post('/api/about', authenticateToken, upload.single('image'), (req, res) => {
-  const { name, description } = req.body;
-  const image = req.file ? `/uploads/${req.file.filename}` : null;
-  db.run("INSERT INTO about (name, description, image) VALUES (?, ?, ?)", [name, description, image], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID });
-  });
+app.delete('/api/admin/events/:id', requireAuth, async (req, res) => {
+  try {
+    await db.execute({ sql: 'DELETE FROM events WHERE id=?', args: [Number(req.params.id)] });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.put('/api/about/:id', authenticateToken, upload.single('image'), (req, res) => {
-  const { name, description, existingImage } = req.body;
-  const image = req.file ? `/uploads/${req.file.filename}` : existingImage;
-  db.run("UPDATE about SET name=?, description=?, image=? WHERE id=?", [name, description, image, req.params.id], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ success: true });
-  });
+/* ---------- ОШИБКИ ---------- */
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  if (err && /image/i.test(err.message || '')) return res.status(400).json({ error: 'only images allowed' });
+  res.status(500).json({ error: 'server error' });
 });
 
-app.delete('/api/about/:id', authenticateToken, (req, res) => { 
-  db.run("DELETE FROM about WHERE id=?", req.params.id, () => res.json({success:true})); 
-});
-
-/* ======================= ЗАПРОСЫ ======================= */
-app.get('/api/requests', (req, res) => { db.all("SELECT * FROM requests ORDER BY date DESC", [], (err, rows) => res.json(rows)); });
-app.post('/api/requests', (req, res) => {
-  const { fio, contact, message } = req.body;
-  const date = new Date().toISOString().slice(0, 10);
-  db.run("INSERT INTO requests (fio, contact, message, date) VALUES (?, ?, ?, ?)", [fio, contact, message, date], function (err) {
-    if (err) return res.status(500).json({ error: err.message });
-    res.status(201).json({ id: this.lastID });
-  });
-});
-app.put('/api/requests/:id/reply', authenticateToken, (req, res) => {
-  db.run("UPDATE requests SET reply=? WHERE id=?", [req.body.reply, req.params.id], () => res.json({success:true}));
-});
-app.delete('/api/requests/:id', authenticateToken, (req, res) => { 
-  db.run("DELETE FROM requests WHERE id=?", req.params.id, () => res.json({success:true})); 
-});
-
-app.listen(PORT, () => console.log(`\n🚀 Бэкенд запущен\n📍 http://localhost:${PORT}\n`));
+app.listen(PORT, () => console.log(`▶ http://localhost:${PORT}`));
