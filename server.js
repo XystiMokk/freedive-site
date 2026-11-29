@@ -8,13 +8,11 @@ const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary-v2');
 const path     = require('path');
 const crypto   = require('crypto');
-const nodemailer = require('nodemailer');
 
 /* ---------- КОНФИГ ---------- */
 const PORT           = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_HASH     = process.env.ADMIN_PASSWORD_HASH || '';
-// Жесткий пароль, чтобы Layero не капризничал
 const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || 'kravcenko_112333_ui_02923_yeasfdczz';
 
 /* ---------- ПОДКЛЮЧЕНИЕ К TURSO ---------- */
@@ -59,16 +57,6 @@ const storage = new CloudinaryStorage({
 });
 const upload = multer({ storage: storage });
 
-/* ---------- НАСТРОЙКА ПОЧТЫ ---------- */
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
-  port: Number(process.env.SMTP_PORT) || 587,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
-  }
-});
-
 /* ---------- APP ---------- */
 const app = express();
 app.set('trust proxy', 1);
@@ -82,7 +70,7 @@ app.use(session({
   cookie: { 
     httpOnly: true, 
     sameSite: 'lax', 
-    secure: false, // ВАЖНО ДЛЯ LAYERO
+    secure: false,
     maxAge: 1000 * 60 * 60 * 8 
   }
 }));
@@ -102,13 +90,11 @@ app.post('/api/admin/login', async (req, res) => {
   const { password } = req.body || {};
   if (!password) return res.status(400).json({ error: 'password required' });
   
-  // Сначала проверяем жестко зашитый пароль
   if (password === 'kravcenko_112333_ui_02923_yeasfdczz') {
     req.session.admin = true;
     return res.json({ ok: true });
   }
   
-  // Затем проверяем хэш (если он есть)
   if (ADMIN_HASH) {
     const ok = await bcrypt.compare(password, ADMIN_HASH);
     if (ok) {
@@ -155,17 +141,7 @@ app.post('/api/requests', async (req, res) => {
       sql: 'INSERT INTO requests(fio,contact,message,created_at) VALUES(?,?,?,?)',
       args: [String(fio).slice(0,200), String(contact).slice(0,200), String(message).slice(0,5000), new Date().toISOString()]
     });
-
-    if (process.env.SMTP_USER && process.env.ADMIN_EMAIL) {
-      try {
-        await transporter.sendMail({
-          from: `"Сайт Фридайвинг" <${process.env.SMTP_USER}>`,
-          to: process.env.ADMIN_EMAIL,
-          subject: `Новая заявка от ${fio}`,
-          html: `<h3>Новая заявка</h3><p><b>ФИО:</b> ${fio}</p><p><b>Контакт:</b> ${contact}</p><p><b>Сообщение:</b> ${message}</p>`
-        });
-      } catch (mailErr) { console.error('Ошибка отправки письма:', mailErr); }
-    }
+    // Письма больше не отправляем, чтобы не было ошибок
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -204,7 +180,7 @@ app.post('/api/admin/news', requireAuth, upload.single('image'), async (req, res
       sql: 'INSERT INTO news(title,text,image,date) VALUES(?,?,?,?)',
       args: [title, text, image, date || new Date().toISOString().slice(0,10)]
     });
-    res.json({ ok: true }); // Убрали ID, чтобы сервер не падал
+    res.json({ ok: true });
   } catch (e) { 
     console.error(e);
     res.status(500).json({ error: e.message }); 
@@ -228,7 +204,7 @@ app.post('/api/admin/events', requireAuth, upload.single('image'), async (req, r
       sql: 'INSERT INTO events(title,text,image,date) VALUES(?,?,?,?)',
       args: [title, text, image, date || new Date().toISOString().slice(0,10)]
     });
-    res.json({ ok: true }); // Убрали ID
+    res.json({ ok: true });
   } catch (e) { 
     console.error(e);
     res.status(500).json({ error: e.message }); 
