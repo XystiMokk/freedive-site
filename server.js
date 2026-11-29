@@ -8,11 +8,13 @@ const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary-v2');
 const path     = require('path');
 const crypto   = require('crypto');
+const nodemailer = require('nodemailer');
 
 /* ---------- КОНФИГ ---------- */
 const PORT           = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_HASH     = process.env.ADMIN_PASSWORD_HASH || '';
+// Жесткий пароль, чтобы Layero не капризничал
 const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || 'kravcenko_112333_ui_02923_yeasfdczz';
 
 /* ---------- ПОДКЛЮЧЕНИЕ К TURSO ---------- */
@@ -37,19 +39,10 @@ async function initDb() {
     fio TEXT NOT NULL, contact TEXT NOT NULL, message TEXT NOT NULL,
     reply TEXT, created_at TEXT NOT NULL
   );`);
-  
-  const newsCount = await db.execute('SELECT COUNT(*) as c FROM news');
-  if (newsCount.rows[0].c === 0) {
-    await db.execute("INSERT INTO news(title,text,date) VALUES('Старт сезона 2026', 'Открыта запись на тренировки.', '2026-11-01')");
-  }
-  const eventCount = await db.execute('SELECT COUNT(*) as c FROM events');
-  if (eventCount.rows[0].c === 0) {
-    await db.execute("INSERT INTO events(title,text,date) VALUES('Погружение на озере Ергалах', 'Зимний выезд.', '2026-12-15')");
-  }
 }
 initDb().catch(console.error);
 
-/* ---------- НАСТРОЙКА CLOUDINARY (ЗАГРУЗКА ФОТО) ---------- */
+/* ---------- НАСТРОЙКА CLOUDINARY ---------- */
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
@@ -64,14 +57,24 @@ const storage = new CloudinaryStorage({
     public_id: (req, file) => `${Date.now()}-${file.originalname.split('.')[0]}`,
   },
 });
-
 const upload = multer({ storage: storage });
+
+/* ---------- НАСТРОЙКА ПОЧТЫ ---------- */
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || 'smtp-relay.brevo.com',
+  port: Number(process.env.SMTP_PORT) || 587,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS
+  }
+});
 
 /* ---------- APP ---------- */
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
+
 app.use(session({
   secret: SESSION_SECRET,
   resave: false,
@@ -79,15 +82,14 @@ app.use(session({
   cookie: { 
     httpOnly: true, 
     sameSite: 'lax', 
-    secure: false, // <--- ИЗМЕНИЛИ ЗДЕСЬ
+    secure: false, // ВАЖНО ДЛЯ LAYERO
     maxAge: 1000 * 60 * 60 * 8 
   }
 }));
 
-// Статика (фронтенд)
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Health-check для cron-job.org
+// Health-check
 app.get('/health', (req, res) => res.status(200).send('OK'));
 
 /* ---------- AUTH ---------- */
@@ -96,17 +98,26 @@ function requireAuth(req, res, next) {
   res.status(401).json({ error: 'unauthorized' });
 }
 
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', async (req, res) => {
   const { password } = req.body || {};
   if (!password) return res.status(400).json({ error: 'password required' });
   
-  // Жесткая проверка пароля, игнорируем переменные окружения
+  // Сначала проверяем жестко зашитый пароль
   if (password === 'kravcenko_112333_ui_02923_yeasfdczz') {
     req.session.admin = true;
     return res.json({ ok: true });
-  } else {
-    return res.status(401).json({ error: 'wrong password' });
   }
+  
+  // Затем проверяем хэш (если он есть)
+  if (ADMIN_HASH) {
+    const ok = await bcrypt.compare(password, ADMIN_HASH);
+    if (ok) {
+      req.session.admin = true;
+      return res.json({ ok: true });
+    }
+  }
+  
+  return res.status(401).json({ error: 'wrong password' });
 });
 
 app.post('/api/admin/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
@@ -138,11 +149,23 @@ app.get('/api/events', async (_req, res) => {
 app.post('/api/requests', async (req, res) => {
   const { fio, contact, message } = req.body || {};
   if (!fio || !contact || !message) return res.status(400).json({ error: 'missing fields' });
+  
   try {
     await db.execute({
       sql: 'INSERT INTO requests(fio,contact,message,created_at) VALUES(?,?,?,?)',
       args: [String(fio).slice(0,200), String(contact).slice(0,200), String(message).slice(0,5000), new Date().toISOString()]
     });
+
+    if (process.env.SMTP_USER && process.env.ADMIN_EMAIL) {
+      try {
+        await transporter.sendMail({
+          from: `"Сайт Фридайвинг" <${process.env.SMTP_USER}>`,
+          to: process.env.ADMIN_EMAIL,
+          subject: `Новая заявка от ${fio}`,
+          html: `<h3>Новая заявка</h3><p><b>ФИО:</b> ${fio}</p><p><b>Контакт:</b> ${contact}</p><p><b>Сообщение:</b> ${message}</p>`
+        });
+      } catch (mailErr) { console.error('Ошибка отправки письма:', mailErr); }
+    }
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -175,20 +198,21 @@ app.delete('/api/admin/requests/:id', requireAuth, async (req, res) => {
 app.post('/api/admin/news', requireAuth, upload.single('image'), async (req, res) => {
   const { title, text, date } = req.body || {};
   if (!title || !text) return res.status(400).json({ error: 'missing' });
-  // Берем прямую ссылку из Cloudinary
-  const image = req.file ? req.file.path : null; 
+  const image = req.file ? req.file.path : null;
   try {
-    const info = await db.execute({
+    await db.execute({
       sql: 'INSERT INTO news(title,text,image,date) VALUES(?,?,?,?)',
       args: [title, text, image, date || new Date().toISOString().slice(0,10)]
     });
-    res.json({ ok: true, id: info.lastInsertRowid });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    res.json({ ok: true }); // Убрали ID, чтобы сервер не падал
+  } catch (e) { 
+    console.error(e);
+    res.status(500).json({ error: e.message }); 
+  }
 });
 
 app.delete('/api/admin/news/:id', requireAuth, async (req, res) => {
   try {
-    // Удаляем из БД (картинки в облаке можно почистить вручную, чтобы не усложнять код)
     await db.execute({ sql: 'DELETE FROM news WHERE id=?', args: [Number(req.params.id)] });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -200,12 +224,15 @@ app.post('/api/admin/events', requireAuth, upload.single('image'), async (req, r
   if (!title || !text) return res.status(400).json({ error: 'missing' });
   const image = req.file ? req.file.path : null;
   try {
-    const info = await db.execute({
+    await db.execute({
       sql: 'INSERT INTO events(title,text,image,date) VALUES(?,?,?,?)',
       args: [title, text, image, date || new Date().toISOString().slice(0,10)]
     });
-    res.json({ ok: true, id: info.lastInsertRowid });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    res.json({ ok: true }); // Убрали ID
+  } catch (e) { 
+    console.error(e);
+    res.status(500).json({ error: e.message }); 
+  }
 });
 
 app.delete('/api/admin/events/:id', requireAuth, async (req, res) => {
@@ -222,4 +249,4 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'server error' });
 });
 
-app.listen(PORT, () => console.log(`▶ http://localhost:${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log(`▶ http://0.0.0.0:${PORT}`));
