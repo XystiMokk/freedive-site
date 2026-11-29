@@ -119,22 +119,34 @@ function renderAdminAll(){ renderAdminNews(); renderAdminEvents(); renderRequest
 
 /* ================= АДМИН: НОВОСТИ ================= */
 async function addNews(){
-  const title = document.getElementById('newsTitle').value.trim();
-  const text  = document.getElementById('newsText').value.trim();
-  const file  = document.getElementById('newsImage').files[0];
-  const date  = document.getElementById('newsDate').value;
+  const title = document.getElementById('newsTitle') ? document.getElementById('newsTitle').value.trim() : '';
+  const text  = document.getElementById('newsText') ? document.getElementById('newsText').value.trim() : '';
+  const file  = document.getElementById('newsImage') ? document.getElementById('newsImage').files[0] : null;
+  const date  = document.getElementById('newsDate') ? document.getElementById('newsDate').value : '';
+  
   if(!title || !text) return alert('Заполните заголовок и текст');
+
+  // Вот эти строки мы потеряли - они собирают данные для отправки
   const fd = new FormData();
-  fd.append('title', title); fd.append('text', text); fd.append('date', date||'');
+  fd.append('title', title);
+  fd.append('text', text);
+  fd.append('date', date || '');
   if(file) fd.append('image', file);
+
   try {
     const r = await fetch('/api/admin/news', { method:'POST', body: fd });
     if(!r.ok) throw new Error();
-    document.getElementById('newsTitle').value = '';
-    document.getElementById('newsText').value  = '';
-    document.getElementById('newsImage').value = '';
-    loadNews(0); renderAdminNews();
-  } catch { alert('Ошибка при добавлении новости. Вы точно вошли?'); }
+    
+    // Очищаем поля после успешной отправки
+    if(document.getElementById('newsTitle')) document.getElementById('newsTitle').value = '';
+    if(document.getElementById('newsText')) document.getElementById('newsText').value = '';
+    if(document.getElementById('newsImage')) document.getElementById('newsImage').value = '';
+    
+    loadNews(0); 
+    renderAdminNews();
+  } catch { 
+    alert('Ошибка при добавлении новости. Вы точно вошли?'); 
+  }
 }
 
 async function deleteNews(id){
@@ -157,11 +169,12 @@ async function renderAdminNews(){
 
 /* ================= АДМИН: СОБЫТИЯ ================= */
 async function addEvent(){
-  const title = document.getElementById('eventTitle').value.trim();
-  const text  = document.getElementById('eventText').value.trim();
-  const file  = document.getElementById('eventImage').files[0];
-  const date  = document.getElementById('eventDate').value;
-  if(!title || !text) return alert('Заполните данные');
+  const title = document.getElementById('eventTitle') ? document.getElementById('eventTitle').value.trim() : '';
+  const text  = document.getElementById('eventText') ? document.getElementById('eventText').value.trim() : '';
+  const file  = document.getElementById('eventImage') ? document.getElementById('eventImage').files[0] : null;
+  const date  = document.getElementById('eventDate') ? document.getElementById('eventDate').value : '';
+
+  if(!title || !text) return alert('Заполните название и описание');
   const fd = new FormData();
   fd.append('title', title); fd.append('text', text); fd.append('date', date||'');
   if(file) fd.append('image', file);
