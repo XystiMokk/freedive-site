@@ -122,7 +122,7 @@
       <input type="text" id="newsTitle" placeholder="Заголовок">
       <textarea id="newsText" rows="4" placeholder="Текст новости"></textarea>
       <label style="font-size:14px; color:#9fb8c2;">Обложка (фото): <input type="file" id="newsImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="newsSaveBtn" onclick="saveNews()">Опубликовать</button>
+      <button class="btn btn-primary" id="newsSaveBtn" onclick="addNews()">Опубликовать</button>
       <button class="btn" id="newsCancelBtn" onclick="resetNewsForm()" style="display:none;">Отмена</button>
       <h3 style="margin-top: 20px;">Существующие новости</h3>
       <div id="adminNewsList"></div>
@@ -137,7 +137,7 @@
       <textarea id="eventText" rows="4" placeholder="Краткое описание"></textarea>
       <input type="date" id="eventDate">
       <label style="font-size:14px; color:#9fb8c2;">Обложка (фото): <input type="file" id="eventImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="eventSaveBtn" onclick="saveEvent()">Добавить</button>
+      <button class="btn btn-primary" id="eventSaveBtn" onclick="addEvent()">Добавить</button>
       <button class="btn" id="eventCancelBtn" onclick="resetEventForm()" style="display:none;">Отмена</button>
       <h3 style="margin-top: 20px;">Существующие события</h3>
       <div id="adminEventsList"></div>
