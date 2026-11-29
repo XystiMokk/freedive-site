@@ -76,7 +76,12 @@ app.use(session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 1000 * 60 * 60 * 8 }
+  cookie: { 
+    httpOnly: true, 
+    sameSite: 'lax', 
+    secure: false, // <--- ИЗМЕНИЛИ ЗДЕСЬ
+    maxAge: 1000 * 60 * 60 * 8 
+  }
 }));
 
 // Статика (фронтенд)
