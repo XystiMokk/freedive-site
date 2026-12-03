@@ -155,7 +155,6 @@
       <button class="tab" onclick="adminTab('requests')">Запросы</button>
     </div>
 
-    <!-- Новости -->
     <div id="admin-news" class="admin-section">
       <h3>Добавить новость</h3>
       <input type="text" id="newsTitle" placeholder="Заголовок">
@@ -166,7 +165,6 @@
       <div id="adminNewsList"></div>
     </div>
 
-    <!-- События -->
     <div id="admin-events" class="admin-section" style="display:none">
       <h3>Добавить событие</h3>
       <input type="text" id="eventTitle" placeholder="Название события">
@@ -177,7 +175,6 @@
       <div id="adminEventsList"></div>
     </div>
 
-    <!-- Активности -->
     <div id="admin-activities" class="admin-section" style="display:none">
       <h3>Добавить активность</h3>
       <input type="text" id="actTitle" placeholder="Название (например: Бассейн)">
@@ -187,7 +184,6 @@
       <div id="adminActivitiesList"></div>
     </div>
 
-    <!-- О нас -->
     <div id="admin-about" class="admin-section" style="display:none">
       <h3>Добавить человека</h3>
       <input type="text" id="aboutName" placeholder="Имя (например: Сергей)">
@@ -197,11 +193,21 @@
       <div id="adminAboutList"></div>
     </div>
 
-    <!-- Запросы -->
     <div id="admin-requests" class="admin-section" style="display:none">
       <h3>Запросы посетителей</h3>
       <div id="requestsList"></div>
     </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛЬНОЕ ОКНО (ДЛЯ НОВОСТЕЙ И СОБЫТИЙ) ===== -->
+<div id="modalOverlay" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal(event)">✕</button>
+    <img id="modalImage" src="" alt="" style="display:none;">
+    <div id="modalDate" class="card-date"></div>
+    <h2 id="modalTitle"></h2>
+    <div id="modalText" style="white-space: pre-wrap; line-height: 1.6; margin-top: 15px; color: #e6f2f5;"></div>
   </div>
 </div>
 
