@@ -11,12 +11,13 @@ function showPage(id){
   window.scrollTo({top:0, behavior:'smooth'});
   if(id==='news')   loadNews(0);
   if(id==='events') loadEvents();
+  if(id==='contact') resetForm();
 }
 
 /* ================= НОВОСТИ ================= */
 async function loadNews(page=0){
   try {
-    const r = await fetch(`/api/news?page=${page}&per=${NEWS_PER_PAGE}`);
+    const r = await fetch(`/api/news?page=${page}&per=${NEWS_PER_PAGE}`, { cache: 'no-store' });
     const d = await r.json();
     currentNewsPage = d.page; totalNewsPages = d.pages;
     const list = document.getElementById('newsList');
@@ -39,7 +40,7 @@ function prevPage(){ if(currentNewsPage < totalNewsPages-1) loadNews(currentNews
 /* ================= СОБЫТИЯ ================= */
 async function loadEvents(){
   try {
-    const r = await fetch('/api/events');
+    const r = await fetch('/api/events', { cache: 'no-store' });
     const d = await r.json();
     const list = document.getElementById('eventsList');
     if(!list) return;
@@ -68,6 +69,7 @@ async function submitRequest(ev){
     f.reset();
   } catch { msg.textContent = '❌ Ошибка отправки.'; }
 }
+function resetForm(){ const m=document.getElementById('formMsg'); if(m) m.textContent=''; }
 
 /* ================= АДМИНКА ================= */
 function toggleAdmin(){
@@ -77,7 +79,7 @@ function toggleAdmin(){
 
 async function checkAuth(){
   try {
-    const { admin } = await (await fetch('/api/admin/me')).json();
+    const { admin } = await (await fetch('/api/admin/me', { cache: 'no-store' })).json();
     document.getElementById('adminLogin').style.display   = admin ? 'none' : 'block';
     document.getElementById('adminContent').style.display = admin ? 'block' : 'none';
     if(admin) renderAdminAll();
@@ -96,7 +98,7 @@ async function loginAdmin(){
     if(!r.ok) throw new Error();
     msg.textContent = '';
     document.getElementById('adminPass').value = '';
-    checkAuth(); // После входа проверяем сессию и открываем панель
+    checkAuth(); 
   } catch { msg.textContent = '❌ Неверный пароль'; }
 }
 
@@ -110,12 +112,17 @@ function adminTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('admin-'+name).style.display='block';
   if(event && event.target) event.target.classList.add('active');
+  
   if(name==='news')     renderAdminNews();
   if(name==='events')   renderAdminEvents();
   if(name==='requests') renderRequestsAdmin();
 }
 
-function renderAdminAll(){ renderAdminNews(); renderAdminEvents(); renderRequestsAdmin(); }
+function renderAdminAll(){ 
+  renderAdminNews(); 
+  renderAdminEvents(); 
+  renderRequestsAdmin(); 
+}
 
 /* ================= АДМИН: НОВОСТИ ================= */
 async function addNews(){
@@ -126,27 +133,21 @@ async function addNews(){
   
   if(!title || !text) return alert('Заполните заголовок и текст');
 
-  // Вот эти строки мы потеряли - они собирают данные для отправки
   const fd = new FormData();
-  fd.append('title', title);
-  fd.append('text', text);
-  fd.append('date', date || '');
+  fd.append('title', title); fd.append('text', text); fd.append('date', date || '');
   if(file) fd.append('image', file);
 
   try {
     const r = await fetch('/api/admin/news', { method:'POST', body: fd });
     if(!r.ok) throw new Error();
     
-    // Очищаем поля после успешной отправки
     if(document.getElementById('newsTitle')) document.getElementById('newsTitle').value = '';
     if(document.getElementById('newsText')) document.getElementById('newsText').value = '';
     if(document.getElementById('newsImage')) document.getElementById('newsImage').value = '';
     
     loadNews(0); 
     renderAdminNews();
-  } catch { 
-    alert('Ошибка при добавлении новости. Вы точно вошли?'); 
-  }
+  } catch { alert('Ошибка при добавлении новости.'); }
 }
 
 async function deleteNews(id){
@@ -157,7 +158,7 @@ async function deleteNews(id){
 
 async function renderAdminNews(){
   try {
-    const { items } = await (await fetch('/api/news?page=0&per=100')).json();
+    const { items } = await (await fetch('/api/news?page=0&per=100', { cache: 'no-store' })).json();
     document.getElementById('adminNewsList').innerHTML = items.map(n=>`
       <div class="admin-item">
         ${n.image ? `<img src="${n.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}
@@ -174,10 +175,12 @@ async function addEvent(){
   const file  = document.getElementById('eventImage') ? document.getElementById('eventImage').files[0] : null;
   const date  = document.getElementById('eventDate') ? document.getElementById('eventDate').value : '';
 
-  if(!title || !text) return alert('Заполните название и описание');
+  if(!title || !text) return alert('Заполните данные');
+
   const fd = new FormData();
-  fd.append('title', title); fd.append('text', text); fd.append('date', date||'');
+  fd.append('title', title); fd.append('text', text); fd.append('date', date || '');
   if(file) fd.append('image', file);
+
   try {
     const r = await fetch('/api/admin/events', { method:'POST', body: fd });
     if(!r.ok) throw new Error();
@@ -196,7 +199,7 @@ async function deleteEvent(id){
 
 async function renderAdminEvents(){
   try {
-    const { items } = await (await fetch('/api/events')).json();
+    const { items } = await (await fetch('/api/events', { cache: 'no-store' })).json();
     document.getElementById('adminEventsList').innerHTML = items.map(e=>`
       <div class="admin-item">
         ${e.image ? `<img src="${e.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}
@@ -209,8 +212,19 @@ async function renderAdminEvents(){
 /* ================= АДМИН: ЗАПРОСЫ ================= */
 async function renderRequestsAdmin(){
   const el = document.getElementById('requestsList');
+  if (!el) return; 
+  
   try {
-    const { items } = await (await fetch('/api/admin/requests')).json();
+    const r = await fetch('/api/admin/requests', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Auth error');
+    const data = await r.json();
+    const items = data.items || [];
+    
+    if(!items.length){ 
+      el.innerHTML = '<p style="color:#9fb8c2">Запросов пока нет.</p>'; 
+      return; 
+    }
+    
     el.innerHTML = items.map(rq=>`
       <div class="admin-item">
         <h4>${escapeHtml(rq.fio)}</h4>
@@ -218,23 +232,27 @@ async function renderRequestsAdmin(){
         <p>${escapeHtml(rq.message)}</p>
         ${rq.reply ? `<div class="reply"><strong>Ответ:</strong><br>${escapeHtml(rq.reply)}</div>` : ''}
         <textarea rows="2" id="reply-${rq.id}">${rq.reply ? escapeHtml(rq.reply) : ''}</textarea>
-        <button class="btn btn-primary" onclick="replyRequest(${rq.id})">Сохранить ответ</button>
+        <button class="btn btn-primary" style="margin-top:6px" onclick="replyRequest(${rq.id})">Сохранить ответ</button>
         <button class="del" onclick="deleteRequest(${rq.id})">Удалить</button>
-      </div>`).join('') || '<p style="color:#9fb8c2">Запросов пока нет.</p>';
-  } catch(e) {
-    el.innerHTML = '<p style="color:#e05a5a">Сессия истекла. Выйдите и зайдите заново.</p>';
+      </div>`).join('');
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p style="color:#e05a5a">Ошибка загрузки. Выйдите и зайдите заново.</p>';
   }
 }
 
 async function replyRequest(id){
   const val = document.getElementById('reply-'+id).value.trim();
   if(!val) return;
-  await fetch(`/api/admin/requests/${id}/reply`, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ reply: val })
-  });
-  renderRequestsAdmin();
+  try {
+    await fetch(`/api/admin/requests/${id}/reply`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ reply: val })
+    });
+    renderRequestsAdmin();
+    alert('Ответ сохранен в базе!');
+  } catch (e) { alert('Ошибка при сохранении'); }
 }
 
 async function deleteRequest(id){
