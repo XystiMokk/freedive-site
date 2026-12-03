@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Фридайвинг в Норильске</title>
+<title>Фридайвинг в Норильске — Кравченко Сергей и Светлана Сиротинская</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!-- ===== ШАПКА ===== -->
 <header class="header">
   <div class="container header-inner">
     <a href="#" class="logo" onclick="showPage('home');return false;">
@@ -25,6 +26,7 @@
   </div>
 </header>
 
+<!-- ===== ГЛАВНАЯ ===== -->
 <main id="page-home" class="page active">
   <section class="hero">
     <div class="hero-bg"></div>
@@ -34,36 +36,81 @@
       <a href="#contact" class="btn btn-primary" onclick="showPage('contact');return false;">Записаться на погружение</a>
     </div>
   </section>
+
   <section class="container section">
     <h2 class="section-title">Рубрики</h2>
     <div class="cards">
-      <a class="card" onclick="showPage('about');return false;" href="#"><div class="card-ico">👥</div><h3>О нас</h3><p>Организаторы и инструкторы клуба.</p></a>
-      <a class="card" onclick="showPage('activities');return false;" href="#"><div class="card-ico">🏊</div><h3>Регулярные активности</h3><p>Бассейн, дыхательные практики, теория.</p></a>
-      <a class="card" onclick="showPage('events');return false;" href="#"><div class="card-ico">📅</div><h3>События</h3><p>Прошедшие и предстоящие выезды.</p></a>
-      <a class="card" onclick="showPage('news');return false;" href="#"><div class="card-ico">📰</div><h3>Новости</h3><p>Экспертные статьи и новости клуба.</p></a>
-      <a class="card" onclick="showPage('contact');return false;" href="#"><div class="card-ico">✉️</div><h3>Обратная связь</h3><p>Оставьте запрос — ответим лично.</p></a>
+      <a class="card" onclick="showPage('about');return false;" href="#">
+        <div class="card-ico">👥</div><h3>О нас</h3><p>Кравченко Сергей и Светлана Сиротинская — организаторы и инструкторы.</p>
+      </a>
+      <a class="card" onclick="showPage('activities');return false;" href="#">
+        <div class="card-ico">🏊</div><h3>Регулярные активности</h3><p>Бассейн, дыхательные практики, теория, подготовка к выездам.</p>
+      </a>
+      <a class="card" onclick="showPage('events');return false;" href="#">
+        <div class="card-ico">📅</div><h3>События</h3><p>Прошедшие и предстоящие выезды на Таймыр и в Египет.</p>
+      </a>
+      <a class="card" onclick="showPage('news');return false;" href="#">
+        <div class="card-ico">📰</div><h3>Новости</h3><p>Экспертные статьи и новости клуба.</p>
+      </a>
+      <a class="card" onclick="showPage('contact');return false;" href="#">
+        <div class="card-ico">✉️</div><h3>Обратная связь</h3><p>Оставьте запрос — ответим лично.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2 class="section-title">Наши партнёры</h2>
+    <div class="partners">
+      <div class="partner">Башня</div>
+      <div class="partner">Люди и территории</div>
+      <div class="partner">Таймыр-Экстрим</div>
+      <div class="partner">Blue Hole Dive</div>
     </div>
   </section>
 </main>
 
-<main id="page-about" class="page"><div class="container section"><h1 class="page-title">О нас</h1><div id="aboutList" class="about-grid"></div></div></main>
-<main id="page-activities" class="page"><div class="container section"><h1 class="page-title">Регулярные активности</h1><div id="activitiesList" class="grid"></div></div></main>
-<main id="page-events" class="page"><div class="container section"><h1 class="page-title">Активные события</h1><div id="eventsList" class="grid"></div></div></main>
+<!-- ===== О НАС ===== -->
+<main id="page-about" class="page">
+  <div class="container section">
+    <h1 class="page-title">О нас</h1>
+    <div id="aboutList" class="about-grid"></div>
+  </div>
+</main>
+
+<!-- ===== АКТИВНОСТИ ===== -->
+<main id="page-activities" class="page">
+  <div class="container section">
+    <h1 class="page-title">Регулярные активности</h1>
+    <div id="activitiesList" class="list"></div>
+  </div>
+</main>
+
+<!-- ===== СОБЫТИЯ ===== -->
+<main id="page-events" class="page">
+  <div class="container section">
+    <h1 class="page-title">Активные события</h1>
+    <div id="eventsList" class="grid"></div>
+  </div>
+</main>
+
+<!-- ===== НОВОСТИ ===== -->
 <main id="page-news" class="page">
   <div class="container section">
     <h1 class="page-title">Новости</h1>
     <div id="newsList" class="grid"></div>
     <div class="pager">
-      <button class="btn" onclick="prevPage()">← Назад</button>
+      <button class="btn" onclick="prevPage()">← Вперёд</button>
       <span id="pageInfo">1 / 1</span>
-      <button class="btn" onclick="nextPage()">Вперёд →</button>
+      <button class="btn" onclick="nextPage()">Назад →</button>
     </div>
   </div>
 </main>
 
+<!-- ===== ОБРАТНАЯ СВЯЗЬ ===== -->
 <main id="page-contact" class="page">
   <div class="container section">
     <h1 class="page-title">Оставить запрос</h1>
+    <p class="lead">Заполните форму — мы свяжемся с вами. Также вы можете оставить отзыв или задать вопрос.</p>
     <form id="requestForm" class="form" onsubmit="submitRequest(event)">
       <label>ФИО <input type="text" name="fio" required placeholder="Иванов Иван"></label>
       <label>Телефон или E-mail <input type="text" name="contact" required placeholder="+7 ... / mail@example.com"></label>
@@ -74,28 +121,22 @@
   </div>
 </main>
 
+<!-- ===== ПОДВАЛ ===== -->
 <footer class="footer">
   <div class="container footer-inner">
-    <span>© 2026 Фридайвинг Норильск</span>
+    <span>© 2026 Фридайвинг Норильск · Кравченко Сергей и Светлана Сиротинская</span>
     <button class="admin-btn" onclick="toggleAdmin()" title="Админ-панель">⚙️</button>
   </div>
 </footer>
 
-<!-- ================= МОДАЛЬНОЕ ОКНО ================= -->
-<div id="modalOverlay" class="modal-overlay" onclick="closeModal(event)">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <button class="modal-close" onclick="closeModal()">✕</button>
-    <img id="modalImg" src="" style="display:none;">
-    <h2 id="modalTitle"></h2>
-    <p id="modalText" style="white-space: pre-wrap;"></p>
-  </div>
-</div>
-
-<!-- ================= АДМИН-ПАНЕЛЬ ================= -->
+<!-- ===== АДМИН-ПАНЕЛЬ ===== -->
 <div id="adminPanel" class="admin-panel">
   <div class="admin-header">
     <h2>Админ-панель</h2>
-    <button onclick="toggleAdmin()">✕</button>
+    <div>
+      <button onclick="logoutAdmin()" title="Выйти" style="font-size:16px;margin-right:8px">⎋</button>
+      <button onclick="toggleAdmin()">✕</button>
+    </div>
   </div>
 
   <div id="adminLogin">
@@ -114,64 +155,49 @@
       <button class="tab" onclick="adminTab('requests')">Запросы</button>
     </div>
 
-    <!-- НОВОСТИ -->
+    <!-- Новости -->
     <div id="admin-news" class="admin-section">
-      <h3 id="newsFormTitle">Добавить новость</h3>
-      <input type="hidden" id="newsId" value="">
-      <input type="hidden" id="newsExistingImage" value="">
+      <h3>Добавить новость</h3>
       <input type="text" id="newsTitle" placeholder="Заголовок">
       <textarea id="newsText" rows="4" placeholder="Текст новости"></textarea>
-      <label style="font-size:14px; color:#9fb8c2;">Обложка (фото): <input type="file" id="newsImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="newsSaveBtn" onclick="addNews()">Опубликовать</button>
-      <button class="btn" id="newsCancelBtn" onclick="resetNewsForm()" style="display:none;">Отмена</button>
-      <h3 style="margin-top: 20px;">Существующие новости</h3>
+      <input type="date" id="newsDate">
+      <input type="file" id="newsImage" accept="image/*"> 
+      <button class="btn btn-primary" onclick="addNews()">Опубликовать</button>
       <div id="adminNewsList"></div>
     </div>
 
-    <!-- СОБЫТИЯ -->
+    <!-- События -->
     <div id="admin-events" class="admin-section" style="display:none">
-      <h3 id="eventFormTitle">Добавить событие</h3>
-      <input type="hidden" id="eventId" value="">
-      <input type="hidden" id="eventExistingImage" value="">
+      <h3>Добавить событие</h3>
       <input type="text" id="eventTitle" placeholder="Название события">
       <textarea id="eventText" rows="4" placeholder="Краткое описание"></textarea>
       <input type="date" id="eventDate">
-      <label style="font-size:14px; color:#9fb8c2;">Обложка (фото): <input type="file" id="eventImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="eventSaveBtn" onclick="addEvent()">Добавить</button>
-      <button class="btn" id="eventCancelBtn" onclick="resetEventForm()" style="display:none;">Отмена</button>
-      <h3 style="margin-top: 20px;">Существующие события</h3>
+      <input type="file" id="eventImage" accept="image/*">
+      <button class="btn btn-primary" onclick="addEvent()">Добавить</button>
       <div id="adminEventsList"></div>
     </div>
 
-    <!-- АКТИВНОСТИ -->
+    <!-- Активности -->
     <div id="admin-activities" class="admin-section" style="display:none">
-      <h3 id="activityFormTitle">Добавить активность</h3>
-      <input type="hidden" id="activityId" value="">
-      <input type="hidden" id="activityExistingImage" value="">
-      <input type="text" id="activityTitle" placeholder="Название">
-      <textarea id="activityText" rows="4" placeholder="Описание"></textarea>
-      <label style="font-size:14px; color:#9fb8c2;">Обложка (фото): <input type="file" id="activityImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="activitySaveBtn" onclick="saveActivity()">Добавить</button>
-      <button class="btn" id="activityCancelBtn" onclick="resetActivityForm()" style="display:none;">Отмена</button>
-      <h3 style="margin-top: 20px;">Существующие активности</h3>
+      <h3>Добавить активность</h3>
+      <input type="text" id="actTitle" placeholder="Название (например: Бассейн)">
+      <textarea id="actText" rows="4" placeholder="Описание активности"></textarea>
+      <input type="file" id="actImage" accept="image/*">
+      <button class="btn btn-primary" onclick="addActivity()">Добавить</button>
       <div id="adminActivitiesList"></div>
     </div>
 
-    <!-- О НАС -->
+    <!-- О нас -->
     <div id="admin-about" class="admin-section" style="display:none">
-      <h3 id="aboutFormTitle">Добавить информацию о человеке</h3>
-      <input type="hidden" id="aboutId" value="">
-      <input type="hidden" id="aboutExistingImage" value="">
-      <input type="text" id="aboutName" placeholder="Имя">
-      <textarea id="aboutText" rows="5" placeholder="Краткое описание"></textarea>
-      <label style="font-size:14px; color:#9fb8c2;">Фото (портрет): <input type="file" id="aboutImage" accept="image/*" style="margin-top:5px;"></label>
-      <button class="btn btn-primary" id="aboutSaveBtn" onclick="saveAbout()">Добавить</button>
-      <button class="btn" id="aboutCancelBtn" onclick="resetAboutForm()" style="display:none;">Отмена</button>
-      <h3 style="margin-top: 20px;">Существующие записи</h3>
+      <h3>Добавить человека</h3>
+      <input type="text" id="aboutName" placeholder="Имя (например: Сергей)">
+      <textarea id="aboutText" rows="4" placeholder="Описание"></textarea>
+      <input type="file" id="aboutImage" accept="image/*">
+      <button class="btn btn-primary" onclick="addAbout()">Добавить</button>
       <div id="adminAboutList"></div>
     </div>
 
-    <!-- ЗАПРОСЫ -->
+    <!-- Запросы -->
     <div id="admin-requests" class="admin-section" style="display:none">
       <h3>Запросы посетителей</h3>
       <div id="requestsList"></div>
