@@ -1,7 +1,7 @@
 const NEWS_PER_PAGE = 3;
 let currentNewsPage = 0, totalNewsPages = 1;
 let currentRequestsCount = -1;
-let newsData = [], eventsData = [];
+let newsData = [], eventsData = [], aboutData = [], activitiesData = [];
 
 /* ================= NAV ================= */
 function showPage(id){
@@ -18,27 +18,42 @@ function showPage(id){
   if(id==='contact') resetForm();
 }
 
-/* ================= МОДАЛЬНОЕ ОКНО ================= */
+/* ================= УНИВЕРСАЛЬНОЕ МОДАЛЬНОЕ ОКНО ================= */
+function openModal(title, date, text, image) {
+  document.getElementById('modalImage').src = image || '';
+  document.getElementById('modalImage').style.display = image ? 'block' : 'none';
+  
+  const dateEl = document.getElementById('modalDate');
+  if(date) {
+    dateEl.textContent = date;
+    dateEl.style.display = 'block';
+  } else {
+    dateEl.style.display = 'none'; // Скрываем дату, если её нет
+  }
+  
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').textContent = text;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
 function openNewsModal(index) {
   const n = newsData[index];
-  if(!n) return;
-  document.getElementById('modalImage').src = n.image || '';
-  document.getElementById('modalImage').style.display = n.image ? 'block' : 'none';
-  document.getElementById('modalDate').textContent = formatDate(n.date);
-  document.getElementById('modalTitle').textContent = n.title;
-  document.getElementById('modalText').textContent = n.text;
-  document.getElementById('modalOverlay').classList.add('open');
+  if(n) openModal(n.title, formatDate(n.date), n.text, n.image);
 }
 
 function openEventModal(index) {
   const e = eventsData[index];
-  if(!e) return;
-  document.getElementById('modalImage').src = e.image || '';
-  document.getElementById('modalImage').style.display = e.image ? 'block' : 'none';
-  document.getElementById('modalDate').textContent = formatDate(e.date);
-  document.getElementById('modalTitle').textContent = e.title;
-  document.getElementById('modalText').textContent = e.text;
-  document.getElementById('modalOverlay').classList.add('open');
+  if(e) openModal(e.title, formatDate(e.date), e.text, e.image);
+}
+
+function openActivityModal(index) {
+  const a = activitiesData[index];
+  if(a) openModal(a.title, null, a.text, a.image);
+}
+
+function openAboutModal(index) {
+  const a = aboutData[index];
+  if(a) openModal(a.name, null, a.text, a.image);
 }
 
 function closeModal(ev) {
@@ -91,10 +106,11 @@ async function loadAbout(){
   try {
     const r = await fetch('/api/about', { cache: 'no-store' });
     const d = await r.json();
+    aboutData = d.items || [];
     const list = document.getElementById('aboutList');
     if(!list) return;
-    list.innerHTML = (d.items || []).map(a=>`
-      <article class="person">
+    list.innerHTML = aboutData.map((a, i)=>`
+      <article class="person" onclick="openAboutModal(${i})" style="cursor:pointer;">
         ${a.image ? `<img src="${a.image}" style="width:100%; border-radius:12px; margin-bottom:15px;">` : '<div class="person-photo">📷</div>'}
         <h2>${escapeHtml(a.name)}</h2><p>${escapeHtml(a.text)}</p>
       </article>`).join('') || '<p style="color:#9fb8c2">Информация появится позже.</p>';
@@ -105,10 +121,11 @@ async function loadActivities(){
   try {
     const r = await fetch('/api/activities', { cache: 'no-store' });
     const d = await r.json();
+    activitiesData = d.items || [];
     const list = document.getElementById('activitiesList');
     if(!list) return;
-    list.innerHTML = (d.items || []).map(a=>`
-      <div class="list-item">
+    list.innerHTML = activitiesData.map((a, i)=>`
+      <div class="list-item" onclick="openActivityModal(${i})" style="cursor:pointer;">
         ${a.image ? `<img src="${a.image}" style="width:100%; max-width:400px; border-radius:12px; margin-bottom:15px;">` : ''}
         <h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.text)}</p>
       </div>`).join('') || '<p style="color:#9fb8c2">Активности появятся позже.</p>';
