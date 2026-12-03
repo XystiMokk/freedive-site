@@ -1,5 +1,6 @@
 const NEWS_PER_PAGE = 3;
 let currentNewsPage = 0, totalNewsPages = 1;
+let currentRequestsCount = -1; // Для автообновления заявок
 
 /* ================= NAV ================= */
 function showPage(id){
@@ -184,9 +185,9 @@ async function addEvent(){
   try {
     const r = await fetch('/api/admin/events', { method:'POST', body: fd });
     if(!r.ok) throw new Error();
-    document.getElementById('eventTitle').value = '';
-    document.getElementById('eventText').value  = '';
-    document.getElementById('eventImage').value = '';
+    if(document.getElementById('eventTitle')) document.getElementById('eventTitle').value = '';
+    if(document.getElementById('eventText')) document.getElementById('eventText').value  = '';
+    if(document.getElementById('eventImage')) document.getElementById('eventImage').value = '';
     loadEvents(); renderAdminEvents();
   } catch { alert('Ошибка при добавлении события.'); }
 }
@@ -219,6 +220,8 @@ async function renderRequestsAdmin(){
     if (!r.ok) throw new Error('Auth error');
     const data = await r.json();
     const items = data.items || [];
+    
+    currentRequestsCount = items.length; // Запоминаем количество
     
     if(!items.length){ 
       el.innerHTML = '<p style="color:#9fb8c2">Запросов пока нет.</p>'; 
@@ -265,4 +268,33 @@ async function deleteRequest(id){
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function formatDate(d){ if(!d) return ''; const dt = new Date(d); return isNaN(dt) ? d : dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); }
 
-document.addEventListener('DOMContentLoaded', () => { loadNews(0); loadEvents(); });
+/* ================= ИНИЦИАЛИЗАЦИЯ И АВТООБНОВЛЕНИЕ ================= */
+document.addEventListener('DOMContentLoaded', () => { 
+  loadNews(0); 
+  loadEvents(); 
+
+  // Каждые 15 секунд проверяем новые заявки
+  setInterval(async () => {
+    const reqTab = document.getElementById('admin-requests');
+    
+    // Проверяем только если открыта вкладка "Запросы" в админке
+    if (reqTab && reqTab.style.display === 'block') {
+      // Если пользователь сейчас печатает ответ в поле ввода — не мешаем ему
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === 'TEXTAREA') return;
+
+      try {
+        const r = await fetch('/api/admin/requests', { cache: 'no-store' });
+        if (r.ok) {
+          const data = await r.json();
+          const items = data.items || [];
+          
+          // Если количество заявок изменилось (пришла новая) — обновляем список
+          if (items.length !== currentRequestsCount) {
+            renderRequestsAdmin();
+          }
+        }
+      } catch(e) {}
+    }
+  }, 15000); // 15 секунд
+});
