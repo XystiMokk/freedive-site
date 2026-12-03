@@ -1,6 +1,7 @@
 const NEWS_PER_PAGE = 3;
 let currentNewsPage = 0, totalNewsPages = 1;
 let currentRequestsCount = -1;
+let newsData = [], eventsData = [];
 
 /* ================= NAV ================= */
 function showPage(id){
@@ -17,21 +18,55 @@ function showPage(id){
   if(id==='contact') resetForm();
 }
 
+/* ================= МОДАЛЬНОЕ ОКНО ================= */
+function openNewsModal(index) {
+  const n = newsData[index];
+  if(!n) return;
+  document.getElementById('modalImage').src = n.image || '';
+  document.getElementById('modalImage').style.display = n.image ? 'block' : 'none';
+  document.getElementById('modalDate').textContent = formatDate(n.date);
+  document.getElementById('modalTitle').textContent = n.title;
+  document.getElementById('modalText').textContent = n.text;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openEventModal(index) {
+  const e = eventsData[index];
+  if(!e) return;
+  document.getElementById('modalImage').src = e.image || '';
+  document.getElementById('modalImage').style.display = e.image ? 'block' : 'none';
+  document.getElementById('modalDate').textContent = formatDate(e.date);
+  document.getElementById('modalTitle').textContent = e.title;
+  document.getElementById('modalText').textContent = e.text;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(ev) {
+  if (ev && ev.target && ev.target.id !== 'modalOverlay' && ev.target.className !== 'modal-close') return;
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
 /* ================= ПУБЛИЧНЫЕ ЗАГРУЗКИ ================= */
 async function loadNews(page=0){
   try {
     const r = await fetch(`/api/news?page=${page}&per=${NEWS_PER_PAGE}`, { cache: 'no-store' });
     const d = await r.json();
-    currentNewsPage = d.page; totalNewsPages = d.pages;
+    newsData = d.items || [];
+    currentNewsPage = d.page || 0; totalNewsPages = d.pages || 1;
     const list = document.getElementById('newsList');
     if(!list) return;
-    list.innerHTML = d.items.map(n=>`
-      <article class="card">${n.image ? `<img src="${n.image}" alt="">` : ''}
-        <div class="card-date">${formatDate(n.date)}</div><h3>${escapeHtml(n.title)}</h3><p>${escapeHtml(n.text)}</p>
+    list.innerHTML = newsData.map((n, i)=>`
+      <article class="card" onclick="openNewsModal(${i})" style="cursor:pointer;">
+        ${n.image ? `<img src="${n.image}" alt="">` : ''}
+        <div class="card-date">${formatDate(n.date)}</div>
+        <h3>${escapeHtml(n.title)}</h3>
+        <p>${escapeHtml(n.text)}</p>
       </article>`).join('') || '<p style="color:#9fb8c2">Пока нет новостей.</p>';
-    const pi = document.getElementById('pageInfo'); if(pi) pi.textContent = `${d.page+1} / ${d.pages}`;
+    const pi = document.getElementById('pageInfo'); 
+    if(pi) pi.textContent = `${(d.page || 0)+1} / ${d.pages || 1}`;
   } catch(e) { console.error(e); }
 }
+
 function nextPage(){ if(currentNewsPage > 0) loadNews(currentNewsPage-1); }
 function prevPage(){ if(currentNewsPage < totalNewsPages-1) loadNews(currentNewsPage+1); }
 
@@ -39,11 +74,15 @@ async function loadEvents(){
   try {
     const r = await fetch('/api/events', { cache: 'no-store' });
     const d = await r.json();
+    eventsData = d.items || [];
     const list = document.getElementById('eventsList');
     if(!list) return;
-    list.innerHTML = d.items.map(e=>`
-      <article class="card">${e.image ? `<img src="${e.image}" alt="">` : ''}
-        <div class="card-date">${formatDate(e.date)}</div><h3>${escapeHtml(e.title)}</h3><p>${escapeHtml(e.text)}</p>
+    list.innerHTML = eventsData.map((e, i)=>`
+      <article class="card" onclick="openEventModal(${i})" style="cursor:pointer;">
+        ${e.image ? `<img src="${e.image}" alt="">` : ''}
+        <div class="card-date">${formatDate(e.date)}</div>
+        <h3>${escapeHtml(e.title)}</h3>
+        <p>${escapeHtml(e.text)}</p>
       </article>`).join('') || '<p style="color:#9fb8c2">Активных событий пока нет.</p>';
   } catch(e) { console.error(e); }
 }
@@ -54,7 +93,7 @@ async function loadAbout(){
     const d = await r.json();
     const list = document.getElementById('aboutList');
     if(!list) return;
-    list.innerHTML = d.items.map(a=>`
+    list.innerHTML = (d.items || []).map(a=>`
       <article class="person">
         ${a.image ? `<img src="${a.image}" style="width:100%; border-radius:12px; margin-bottom:15px;">` : '<div class="person-photo">📷</div>'}
         <h2>${escapeHtml(a.name)}</h2><p>${escapeHtml(a.text)}</p>
@@ -68,7 +107,7 @@ async function loadActivities(){
     const d = await r.json();
     const list = document.getElementById('activitiesList');
     if(!list) return;
-    list.innerHTML = d.items.map(a=>`
+    list.innerHTML = (d.items || []).map(a=>`
       <div class="list-item">
         ${a.image ? `<img src="${a.image}" style="width:100%; max-width:400px; border-radius:12px; margin-bottom:15px;">` : ''}
         <h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.text)}</p>
@@ -120,7 +159,6 @@ function adminTab(name){
 function renderAdminAll(){ renderAdminNews(); renderAdminEvents(); renderAdminAbout(); renderAdminActivities(); renderRequestsAdmin(); }
 
 /* ================= АДМИН: CRUD ================= */
-// Новости
 async function addNews(){
   const fd = new FormData();
   fd.append('title', document.getElementById('newsTitle').value); fd.append('text', document.getElementById('newsText').value); fd.append('date', document.getElementById('newsDate').value || '');
@@ -129,15 +167,14 @@ async function addNews(){
     if(!(await fetch('/api/admin/news', { method:'POST', body: fd })).ok) throw new Error();
     document.getElementById('newsTitle').value = ''; document.getElementById('newsText').value = ''; document.getElementById('newsImage').value = '';
     loadNews(0); renderAdminNews();
-  } catch { alert('Ошибка'); }
+  } catch { alert('Ошибка сохранения.'); }
 }
 async function deleteNews(id){ if(confirm('Удалить?')) { await fetch('/api/admin/news/'+id, { method:'DELETE' }); loadNews(0); renderAdminNews(); } }
 async function renderAdminNews(){
-  const { items } = await (await fetch('/api/news?page=0&per=100', { cache: 'no-store' })).json();
-  document.getElementById('adminNewsList').innerHTML = items.map(n=>`<div class="admin-item">${n.image ? `<img src="${n.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(n.title)}</h4><p>${escapeHtml(n.text)}</p><button class="del" onclick="deleteNews(${n.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
+  const data = await (await fetch('/api/news?page=0&per=100', { cache: 'no-store' })).json();
+  document.getElementById('adminNewsList').innerHTML = (data.items || []).map(n=>`<div class="admin-item">${n.image ? `<img src="${n.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(n.title)}</h4><p>${escapeHtml(n.text)}</p><button class="del" onclick="deleteNews(${n.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
 }
 
-// События
 async function addEvent(){
   const fd = new FormData();
   fd.append('title', document.getElementById('eventTitle').value); fd.append('text', document.getElementById('eventText').value); fd.append('date', document.getElementById('eventDate').value || '');
@@ -146,15 +183,14 @@ async function addEvent(){
     if(!(await fetch('/api/admin/events', { method:'POST', body: fd })).ok) throw new Error();
     document.getElementById('eventTitle').value = ''; document.getElementById('eventText').value = ''; document.getElementById('eventImage').value = '';
     loadEvents(); renderAdminEvents();
-  } catch { alert('Ошибка'); }
+  } catch { alert('Ошибка сохранения.'); }
 }
 async function deleteEvent(id){ if(confirm('Удалить?')) { await fetch('/api/admin/events/'+id, { method:'DELETE' }); loadEvents(); renderAdminEvents(); } }
 async function renderAdminEvents(){
-  const { items } = await (await fetch('/api/events', { cache: 'no-store' })).json();
-  document.getElementById('adminEventsList').innerHTML = items.map(e=>`<div class="admin-item">${e.image ? `<img src="${e.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(e.title)}</h4><p>${escapeHtml(e.text)}</p><button class="del" onclick="deleteEvent(${e.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
+  const data = await (await fetch('/api/events', { cache: 'no-store' })).json();
+  document.getElementById('adminEventsList').innerHTML = (data.items || []).map(e=>`<div class="admin-item">${e.image ? `<img src="${e.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(e.title)}</h4><p>${escapeHtml(e.text)}</p><button class="del" onclick="deleteEvent(${e.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
 }
 
-// О нас
 async function addAbout(){
   const fd = new FormData();
   fd.append('name', document.getElementById('aboutName').value); fd.append('text', document.getElementById('aboutText').value);
@@ -163,15 +199,14 @@ async function addAbout(){
     if(!(await fetch('/api/admin/about', { method:'POST', body: fd })).ok) throw new Error();
     document.getElementById('aboutName').value = ''; document.getElementById('aboutText').value = ''; document.getElementById('aboutImage').value = '';
     loadAbout(); renderAdminAbout();
-  } catch { alert('Ошибка'); }
+  } catch { alert('Ошибка.'); }
 }
 async function deleteAbout(id){ if(confirm('Удалить?')) { await fetch('/api/admin/about/'+id, { method:'DELETE' }); loadAbout(); renderAdminAbout(); } }
 async function renderAdminAbout(){
-  const { items } = await (await fetch('/api/about', { cache: 'no-store' })).json();
-  document.getElementById('adminAboutList').innerHTML = items.map(a=>`<div class="admin-item">${a.image ? `<img src="${a.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.text)}</p><button class="del" onclick="deleteAbout(${a.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
+  const data = await (await fetch('/api/about', { cache: 'no-store' })).json();
+  document.getElementById('adminAboutList').innerHTML = (data.items || []).map(a=>`<div class="admin-item">${a.image ? `<img src="${a.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.text)}</p><button class="del" onclick="deleteAbout(${a.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
 }
 
-// Активности
 async function addActivity(){
   const fd = new FormData();
   fd.append('title', document.getElementById('actTitle').value); fd.append('text', document.getElementById('actText').value);
@@ -180,15 +215,14 @@ async function addActivity(){
     if(!(await fetch('/api/admin/activities', { method:'POST', body: fd })).ok) throw new Error();
     document.getElementById('actTitle').value = ''; document.getElementById('actText').value = ''; document.getElementById('actImage').value = '';
     loadActivities(); renderAdminActivities();
-  } catch { alert('Ошибка'); }
+  } catch { alert('Ошибка.'); }
 }
 async function deleteActivity(id){ if(confirm('Удалить?')) { await fetch('/api/admin/activities/'+id, { method:'DELETE' }); loadActivities(); renderAdminActivities(); } }
 async function renderAdminActivities(){
-  const { items } = await (await fetch('/api/activities', { cache: 'no-store' })).json();
-  document.getElementById('adminActivitiesList').innerHTML = items.map(a=>`<div class="admin-item">${a.image ? `<img src="${a.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(a.title)}</h4><p>${escapeHtml(a.text)}</p><button class="del" onclick="deleteActivity(${a.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
+  const data = await (await fetch('/api/activities', { cache: 'no-store' })).json();
+  document.getElementById('adminActivitiesList').innerHTML = (data.items || []).map(a=>`<div class="admin-item">${a.image ? `<img src="${a.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}<h4>${escapeHtml(a.title)}</h4><p>${escapeHtml(a.text)}</p><button class="del" onclick="deleteActivity(${a.id})">Удалить</button></div>`).join('') || '<p>Пусто</p>';
 }
 
-// Запросы
 async function renderRequestsAdmin(){
   const el = document.getElementById('requestsList'); if (!el) return; 
   try {
