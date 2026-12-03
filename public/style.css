@@ -125,3 +125,10 @@ a:hover{color:#fff}
   .hero-content{padding:60px 20px}
   .section{padding:40px 20px}
 }
+/* Эффект наведения для новых кликабельных карточек */
+.person:hover, .list-item:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  transition: .25s;
+}
