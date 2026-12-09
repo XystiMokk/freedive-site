@@ -76,6 +76,7 @@ async function loadNews(page=0){
         <div class="card-date">${formatDate(n.date)}</div>
         <h3>${escapeHtml(n.title)}</h3>
         <p>${escapeHtml(n.text)}</p>
+        <div class="read-more-btn">Читать далее →</div>
       </article>`).join('') || '<p style="color:#9fb8c2">Пока нет новостей.</p>';
     const pi = document.getElementById('pageInfo'); 
     if(pi) pi.textContent = `${(d.page || 0)+1} / ${d.pages || 1}`;
@@ -98,6 +99,7 @@ async function loadEvents(){
         <div class="card-date">${formatDate(e.date)}</div>
         <h3>${escapeHtml(e.title)}</h3>
         <p>${escapeHtml(e.text)}</p>
+        <div class="read-more-btn">Читать далее →</div>
       </article>`).join('') || '<p style="color:#9fb8c2">Активных событий пока нет.</p>';
   } catch(e) { console.error(e); }
 }
@@ -112,7 +114,9 @@ async function loadAbout(){
     list.innerHTML = aboutData.map((a, i)=>`
       <article class="person" onclick="openAboutModal(${i})" style="cursor:pointer;">
         ${a.image ? `<img src="${a.image}" class="about-img">` : '<div class="person-photo">📷</div>'}
-        <h2>${escapeHtml(a.name)}</h2><p>${escapeHtml(a.text)}</p>
+        <h2>${escapeHtml(a.name)}</h2>
+        <p>${escapeHtml(a.text)}</p>
+        <div class="read-more-btn">Читать далее →</div>
       </article>`).join('') || '<p style="color:#9fb8c2">Информация появится позже.</p>';
   } catch(e) { console.error(e); }
 }
@@ -127,7 +131,9 @@ async function loadActivities(){
     list.innerHTML = activitiesData.map((a, i)=>`
       <div class="list-item" onclick="openActivityModal(${i})" style="cursor:pointer;">
         ${a.image ? `<img src="${a.image}" class="activity-img">` : ''}
-        <h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.text)}</p>
+        <h3>${escapeHtml(a.title)}</h3>
+        <p>${escapeHtml(a.text)}</p>
+        <div class="read-more-btn">Читать далее →</div>
       </div>`).join('') || '<p style="color:#9fb8c2">Активности появятся позже.</p>';
   } catch(e) { console.error(e); }
 }
