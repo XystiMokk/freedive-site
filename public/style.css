@@ -58,7 +58,8 @@ a:hover{color:#fff}
 }
 
 .partners{display:flex;flex-wrap:wrap;gap:14px}
-.partner{background:var(--bg2);padding:14px 22px;border-radius:10px;color:var(--muted);font-weight:600;border:1px solid #1d3a47}
+.partner{background:var(--bg2);padding:14px 22px;border-radius:10px;color:var(--muted);font-weight:600;border:1px solid #1d3a47; display: flex; align-items: center; gap: 10px;}
+.partner img { max-height: 40px; max-width: 120px; object-fit: contain; border-radius: 4px; }
 
 .about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;}
 .person{
