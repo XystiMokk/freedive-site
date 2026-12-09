@@ -39,67 +39,65 @@ a:hover{color:#fff}
 .section-title,.page-title{font-size:clamp(26px,4vw,38px);font-weight:800;margin-bottom:30px}
 .page-title{border-left:5px solid var(--accent);padding-left:16px}
 
-/* Карточки (сделаны компактными) */
+/* Карточки (Новости и События) */
 .cards,.grid{
   display:grid;
-  /* Уменьшили минимальную ширину, чтобы на телефоне влезало 2 штуки в ряд */
   grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
   gap:16px;
 }
 .card{
-  background:var(--card);
-  border:1px solid #1d3a47;
-  border-radius:12px;
-  padding:16px; 
-  transition:.25s;
-  display:flex;
-  flex-direction:column;
-  height:100%; 
+  background:var(--card);border:1px solid #1d3a47;border-radius:12px;
+  padding:16px; transition:.25s;display:flex;flex-direction:column;height:100%; 
 }
 .card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .card-ico{font-size:28px;margin-bottom:10px}
 
 /* Обрезка текста троеточием */
 .card h3{
-  font-size:16px;
-  margin-bottom:6px;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2; /* Максимум 2 строки */
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size:16px;margin-bottom:6px;line-height: 1.3;
+  display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden;
 }
 .card p{
-  color:var(--muted);
-  font-size:13px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 3; /* Максимум 3 строки */
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-bottom: 0;
+  color:var(--muted);font-size:13px;line-height: 1.4;
+  display: -webkit-box;-webkit-line-clamp: 3;-webkit-box-orient: vertical;overflow: hidden;margin-bottom: 0;
 }
 
 /* Партнёры */
 .partners{display:flex;flex-wrap:wrap;gap:14px}
 .partner{background:var(--bg2);padding:14px 22px;border-radius:10px;color:var(--muted);font-weight:600;border:1px solid #1d3a47}
 
-/* О нас */
-.about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px}
-.person{background:var(--card);border-radius:16px;padding:26px;border:1px solid #1d3a47;transition:.25s;}
-.person-photo{width:120px;height:120px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:18px;border:3px solid var(--accent)}
+/* О нас (ИСПРАВЛЕНО) */
+.about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;}
+.person{
+  background:var(--card);border-radius:16px;padding:20px;border:1px solid #1d3a47;
+  transition:.25s; display:flex; flex-direction:column; max-width: 400px; margin: 0 auto; /* Ограничили ширину */
+}
+.person:hover{transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
+.person-photo{width:100px;height:100px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:18px;border:3px solid var(--accent)}
 .person h2{font-size:22px;margin-bottom:10px}
 .person p{color:var(--muted);margin-bottom:10px}
 
-/* Списки */
+/* Фикс картинок в разделе "О нас" */
+.about-img {
+  width: 100%;
+  height: 200px; /* Ограничили высоту */
+  object-fit: cover; /* Картинка обрезается, не искажаясь */
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+/* Списки (Активности) */
 .list{display:grid;gap:16px}
 .list-item{background:var(--card);border-radius:12px;padding:20px;border-left:4px solid var(--accent);transition:.25s;}
+.list-item:hover {transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
 
-/* Эффект наведения для новых кликабельных карточек */
-.person:hover, .list-item:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent);
-  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+/* Фикс картинок в разделе "Активности" */
+.activity-img {
+  width: 100%;
+  max-height: 250px; /* Ограничили высоту */
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 15px;
 }
 
 /* События / новости (уменьшили фото) */
@@ -162,7 +160,6 @@ a:hover{color:#fff}
   .nav.open{display:flex}
   .hero-content{padding:60px 20px}
   .section{padding:40px 20px}
-  /* Делаем отступы в карточках еще меньше на телефоне */
   .card{padding: 12px;}
   .card h3{font-size: 14px;}
   .card p{font-size: 12px;}
