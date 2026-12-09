@@ -24,8 +24,11 @@ async function initDb() {
   await db.execute(`CREATE TABLE IF NOT EXISTS about(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, text TEXT, image TEXT);`);
   await db.execute(`CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, image TEXT);`);
   await db.execute(`CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY AUTOINCREMENT, fio TEXT, contact TEXT, message TEXT, reply TEXT, created_at TEXT);`);
-  await db.execute(`CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, image TEXT);`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, text TEXT, image TEXT);`);
+  
+  // Миграции
   try { await db.execute("ALTER TABLE events ADD COLUMN status TEXT DEFAULT 'future'"); } catch (e) {}
+  try { await db.execute("ALTER TABLE partners ADD COLUMN text TEXT"); } catch (e) {}
 }
 initDb().catch(console.error);
 
@@ -111,7 +114,6 @@ app.delete('/api/admin/requests/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM requests WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// НОВОСТИ
 app.post('/api/admin/news', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO news(title,text,image,date) VALUES(?,?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null, req.body.date || new Date().toISOString().slice(0,10)] });
@@ -133,7 +135,6 @@ app.delete('/api/admin/news/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM news WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// СОБЫТИЯ
 app.post('/api/admin/events', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO events(title,text,image,date,status) VALUES(?,?,?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null, req.body.date || new Date().toISOString().slice(0,10), req.body.status || 'future'] });
@@ -155,7 +156,6 @@ app.delete('/api/admin/events/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM events WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// О НАС
 app.post('/api/admin/about', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO about(name,text,image) VALUES(?,?,?)', args: [req.body.name, req.body.text, req.file ? req.file.path : null] });
@@ -177,7 +177,6 @@ app.delete('/api/admin/about/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM about WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// АКТИВНОСТИ
 app.post('/api/admin/activities', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO activities(title,text,image) VALUES(?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null] });
@@ -199,20 +198,20 @@ app.delete('/api/admin/activities/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM activities WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// ПАРТНЕРЫ
+// ОБНОВЛЕННЫЕ ПАРТНЕРЫ (с текстом)
 app.post('/api/admin/partners', requireAuth, upload.single('image'), async (req, res) => {
   try {
-    await db.execute({ sql: 'INSERT INTO partners(name,image) VALUES(?,?)', args: [req.body.name, req.file ? req.file.path : null] });
+    await db.execute({ sql: 'INSERT INTO partners(name,text,image) VALUES(?,?,?)', args: [req.body.name, req.body.text || '', req.file ? req.file.path : null] });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.put('/api/admin/partners/:id', requireAuth, upload.single('image'), async (req, res) => {
-  const { name } = req.body;
+  const { name, text } = req.body;
   try {
     if (req.file) {
-      await db.execute({ sql: 'UPDATE partners SET name=?, image=? WHERE id=?', args: [name, req.file.path, Number(req.params.id)] });
+      await db.execute({ sql: 'UPDATE partners SET name=?, text=?, image=? WHERE id=?', args: [name, text || '', req.file.path, Number(req.params.id)] });
     } else {
-      await db.execute({ sql: 'UPDATE partners SET name=? WHERE id=?', args: [name, Number(req.params.id)] });
+      await db.execute({ sql: 'UPDATE partners SET name=?, text=? WHERE id=?', args: [name, text || '', Number(req.params.id)] });
     }
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
