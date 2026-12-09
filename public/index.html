@@ -81,7 +81,6 @@
   </div>
 </main>
 
-<!-- ОБНОВЛЕННАЯ СТРАНИЦА СОБЫТИЙ (3 блока) -->
 <main id="page-events" class="page">
   <div class="container section">
     <h1 class="page-title">События</h1>
@@ -156,18 +155,20 @@
     </div>
 
     <div id="admin-news" class="admin-section">
-      <h3>Добавить новость</h3>
+      <h3>Новость</h3>
       <input type="text" id="newsTitle" placeholder="Заголовок">
       <textarea id="newsText" rows="4" placeholder="Текст новости"></textarea>
       <input type="date" id="newsDate">
       <input type="file" id="newsImage" accept="image/*"> 
-      <button class="btn btn-primary" onclick="addNews()">Опубликовать</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="newsSubmitBtn" onclick="addNews()">Опубликовать</button>
+        <button class="btn" id="newsCancelBtn" style="display:none;" onclick="cancelEditNews()">Отмена</button>
+      </div>
       <div id="adminNewsList"></div>
     </div>
 
-    <!-- ОБНОВЛЕННАЯ АДМИНКА ДЛЯ СОБЫТИЙ (добавлен SELECT) -->
     <div id="admin-events" class="admin-section" style="display:none">
-      <h3>Добавить событие</h3>
+      <h3>Событие</h3>
       <input type="text" id="eventTitle" placeholder="Название события">
       <textarea id="eventText" rows="4" placeholder="Краткое описание"></textarea>
       <input type="date" id="eventDate">
@@ -180,25 +181,34 @@
       </select>
 
       <input type="file" id="eventImage" accept="image/*">
-      <button class="btn btn-primary" onclick="addEvent()">Добавить</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="eventSubmitBtn" onclick="addEvent()">Добавить</button>
+        <button class="btn" id="eventCancelBtn" style="display:none;" onclick="cancelEditEvent()">Отмена</button>
+      </div>
       <div id="adminEventsList"></div>
     </div>
 
     <div id="admin-activities" class="admin-section" style="display:none">
-      <h3>Добавить активность</h3>
+      <h3>Активность</h3>
       <input type="text" id="actTitle" placeholder="Название (например: Бассейн)">
       <textarea id="actText" rows="4" placeholder="Описание активности"></textarea>
       <input type="file" id="actImage" accept="image/*">
-      <button class="btn btn-primary" onclick="addActivity()">Добавить</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="actSubmitBtn" onclick="addActivity()">Добавить</button>
+        <button class="btn" id="actCancelBtn" style="display:none;" onclick="cancelEditActivity()">Отмена</button>
+      </div>
       <div id="adminActivitiesList"></div>
     </div>
 
     <div id="admin-about" class="admin-section" style="display:none">
-      <h3>Добавить человека</h3>
+      <h3>Человек (О нас)</h3>
       <input type="text" id="aboutName" placeholder="Имя (например: Сергей)">
       <textarea id="aboutText" rows="4" placeholder="Описание"></textarea>
       <input type="file" id="aboutImage" accept="image/*">
-      <button class="btn btn-primary" onclick="addAbout()">Добавить</button>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="aboutSubmitBtn" onclick="addAbout()">Добавить</button>
+        <button class="btn" id="aboutCancelBtn" style="display:none;" onclick="cancelEditAbout()">Отмена</button>
+      </div>
       <div id="adminAboutList"></div>
     </div>
 
