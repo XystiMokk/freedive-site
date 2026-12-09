@@ -52,7 +52,7 @@ a:hover{color:#fff}
 .card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .card-ico{font-size:28px;margin-bottom:10px}
 
-/* Обрезка текста троеточием */
+/* Обрезка текста в карточках новостей */
 .card h3{
   font-size:16px;margin-bottom:6px;line-height: 1.3;
   display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden;
@@ -66,24 +66,29 @@ a:hover{color:#fff}
 .partners{display:flex;flex-wrap:wrap;gap:14px}
 .partner{background:var(--bg2);padding:14px 22px;border-radius:10px;color:var(--muted);font-weight:600;border:1px solid #1d3a47}
 
-/* О нас (ИСПРАВЛЕНО) */
+/* О нас */
 .about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;}
 .person{
   background:var(--card);border-radius:16px;padding:20px;border:1px solid #1d3a47;
-  transition:.25s; display:flex; flex-direction:column; max-width: 400px; margin: 0 auto; /* Ограничили ширину */
+  transition:.25s; display:flex; flex-direction:column; max-width: 400px; margin: 0 auto;
 }
 .person:hover{transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
 .person-photo{width:100px;height:100px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:18px;border:3px solid var(--accent)}
 .person h2{font-size:22px;margin-bottom:10px}
-.person p{color:var(--muted);margin-bottom:10px}
+
+/* ОБРЕЗКА ТЕКСТА В РАЗДЕЛЕ "О НАС" */
+.person p{
+  color:var(--muted);
+  margin-bottom:10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 5; /* Показываем только первые 5 строк */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 /* Фикс картинок в разделе "О нас" */
 .about-img {
-  width: 100%;
-  height: 200px; /* Ограничили высоту */
-  object-fit: cover; /* Картинка обрезается, не искажаясь */
-  border-radius: 12px;
-  margin-bottom: 15px;
+  width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;
 }
 
 /* Списки (Активности) */
@@ -91,13 +96,18 @@ a:hover{color:#fff}
 .list-item{background:var(--card);border-radius:12px;padding:20px;border-left:4px solid var(--accent);transition:.25s;}
 .list-item:hover {transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
 
+/* ОБРЕЗКА ТЕКСТА В РАЗДЕЛЕ "АКТИВНОСТИ" */
+.list-item p{
+  color:var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 4; /* Показываем только первые 4 строки */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* Фикс картинок в разделе "Активности" */
 .activity-img {
-  width: 100%;
-  max-height: 250px; /* Ограничили высоту */
-  object-fit: cover;
-  border-radius: 12px;
-  margin-bottom: 15px;
+  width: 100%; max-height: 250px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;
 }
 
 /* События / новости (уменьшили фото) */
