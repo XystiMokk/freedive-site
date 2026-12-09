@@ -1,10 +1,9 @@
 const NEWS_PER_PAGE = 3;
 let currentNewsPage = 0, totalNewsPages = 1;
 let currentRequestsCount = -1;
-let newsData = [], eventsData = [], aboutData = [], activitiesData = [];
+let newsData = [], eventsData = [], aboutData = [], activitiesData = [], partnersData = [];
 
-// Переменные для хранения ID редактируемых записей
-let editNewsId = null, editEventId = null, editAboutId = null, editActivityId = null;
+let editNewsId = null, editEventId = null, editAboutId = null, editActivityId = null, editPartnerId = null;
 
 /* ================= NAV ================= */
 function showPage(id){
@@ -19,6 +18,7 @@ function showPage(id){
   if(id==='about')  loadAbout();
   if(id==='activities') loadActivities();
   if(id==='contact') resetForm();
+  if(id==='home')   loadPartners(); // Обновляем партнеров при возврате на главную
 }
 
 /* ================= МОДАЛЬНОЕ ОКНО ================= */
@@ -45,7 +45,26 @@ function closeModal(ev) {
   document.getElementById('modalOverlay').classList.remove('open');
 }
 
-/* ================= ПУБЛИЧНЫЕ ЗАГРУЗКИ ================= */
+/* ================= ПАРТНЕРЫ (Публичная загрузка) ================= */
+async function loadPartners() {
+  try {
+    const r = await fetch('/api/partners', { cache: 'no-store' });
+    const d = await r.json();
+    partnersData = d.items || [];
+    
+    const list = document.getElementById('publicPartnersList');
+    if(!list) return;
+    
+    list.innerHTML = partnersData.map(p => `
+      <div class="partner">
+        ${p.image ? `<img src="${p.image}" style="max-height:40px; border-radius:4px;" alt="${escapeHtml(p.name)}">` : ''}
+        <span>${escapeHtml(p.name)}</span>
+      </div>
+    `).join('') || '<p style="color:#9fb8c2">Партнёры пока не добавлены.</p>';
+  } catch(e) { console.error("Error loading partners:", e); }
+}
+
+/* ================= ОСТАЛЬНЫЕ ЗАГРУЗКИ ================= */
 async function loadNews(page=0){
   try {
     const r = await fetch(`/api/news?page=${page}&per=${NEWS_PER_PAGE}`, { cache: 'no-store' });
@@ -74,24 +93,18 @@ async function loadEvents(){
     const r = await fetch('/api/events', { cache: 'no-store' });
     const d = await r.json();
     eventsData = d.items || [];
-    
     const current = eventsData.filter(e => e.status === 'current');
     const future = eventsData.filter(e => e.status === 'future' || !e.status); 
     const past = eventsData.filter(e => e.status === 'past');
-    
     renderEventCards(current, 'eventsCurrentList');
     renderEventCards(future, 'eventsFutureList');
     renderEventCards(past, 'eventsPastList');
   } catch(e) { console.error(e); }
 }
-
 function renderEventCards(items, containerId) {
   const list = document.getElementById(containerId);
   if(!list) return;
-  if(items.length === 0) {
-     list.innerHTML = '<p style="color:#9fb8c2">Здесь пока нет событий.</p>';
-     return;
-  }
+  if(items.length === 0) { list.innerHTML = '<p style="color:#9fb8c2">Здесь пока нет событий.</p>'; return; }
   list.innerHTML = items.map((e, i)=>{
     const globalIndex = eventsData.findIndex(ev => ev.id === e.id);
     return `
@@ -178,23 +191,21 @@ function adminTab(name){
   if(name==='events')   renderAdminEvents();
   if(name==='about')    renderAdminAbout();
   if(name==='activities') renderAdminActivities();
+  if(name==='partners') renderAdminPartners();
   if(name==='requests') renderRequestsAdmin();
 }
-function renderAdminAll(){ renderAdminNews(); renderAdminEvents(); renderAdminAbout(); renderAdminActivities(); renderRequestsAdmin(); }
+function renderAdminAll(){ renderAdminNews(); renderAdminEvents(); renderAdminAbout(); renderAdminActivities(); renderAdminPartners(); renderRequestsAdmin(); }
 
 /* ================= АДМИН: НОВОСТИ ================= */
 async function addNews(){
   const fd = new FormData();
   fd.append('title', document.getElementById('newsTitle').value); fd.append('text', document.getElementById('newsText').value); fd.append('date', document.getElementById('newsDate').value || '');
   if(document.getElementById('newsImage').files[0]) fd.append('image', document.getElementById('newsImage').files[0]);
-  
   const url = editNewsId ? '/api/admin/news/' + editNewsId : '/api/admin/news';
   const method = editNewsId ? 'PUT' : 'POST';
-
   try {
     if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
-    cancelEditNews();
-    loadNews(0); renderAdminNews();
+    cancelEditNews(); loadNews(0); renderAdminNews();
   } catch { alert('Ошибка сохранения.'); }
 }
 function editNews(id) {
@@ -209,12 +220,8 @@ function editNews(id) {
 }
 function cancelEditNews() {
   editNewsId = null;
-  document.getElementById('newsTitle').value = '';
-  document.getElementById('newsText').value = '';
-  document.getElementById('newsDate').value = '';
-  document.getElementById('newsImage').value = '';
-  document.getElementById('newsSubmitBtn').textContent = 'Опубликовать';
-  document.getElementById('newsCancelBtn').style.display = 'none';
+  document.getElementById('newsTitle').value = ''; document.getElementById('newsText').value = ''; document.getElementById('newsDate').value = ''; document.getElementById('newsImage').value = '';
+  document.getElementById('newsSubmitBtn').textContent = 'Опубликовать'; document.getElementById('newsCancelBtn').style.display = 'none';
 }
 async function deleteNews(id){ if(confirm('Удалить?')) { await fetch('/api/admin/news/'+id, { method:'DELETE' }); loadNews(0); renderAdminNews(); } }
 async function renderAdminNews(){
@@ -234,14 +241,11 @@ async function addEvent(){
   fd.append('title', document.getElementById('eventTitle').value); fd.append('text', document.getElementById('eventText').value); 
   fd.append('date', document.getElementById('eventDate').value || ''); fd.append('status', document.getElementById('eventStatus').value);
   if(document.getElementById('eventImage').files[0]) fd.append('image', document.getElementById('eventImage').files[0]);
-  
   const url = editEventId ? '/api/admin/events/' + editEventId : '/api/admin/events';
   const method = editEventId ? 'PUT' : 'POST';
-
   try {
     if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
-    cancelEditEvent();
-    loadEvents(); renderAdminEvents();
+    cancelEditEvent(); loadEvents(); renderAdminEvents();
   } catch { alert('Ошибка сохранения.'); }
 }
 function editEvent(id) {
@@ -257,13 +261,8 @@ function editEvent(id) {
 }
 function cancelEditEvent() {
   editEventId = null;
-  document.getElementById('eventTitle').value = '';
-  document.getElementById('eventText').value = '';
-  document.getElementById('eventDate').value = '';
-  document.getElementById('eventStatus').value = 'future';
-  document.getElementById('eventImage').value = '';
-  document.getElementById('eventSubmitBtn').textContent = 'Добавить';
-  document.getElementById('eventCancelBtn').style.display = 'none';
+  document.getElementById('eventTitle').value = ''; document.getElementById('eventText').value = ''; document.getElementById('eventDate').value = ''; document.getElementById('eventStatus').value = 'future'; document.getElementById('eventImage').value = '';
+  document.getElementById('eventSubmitBtn').textContent = 'Добавить'; document.getElementById('eventCancelBtn').style.display = 'none';
 }
 async function deleteEvent(id){ if(confirm('Удалить?')) { await fetch('/api/admin/events/'+id, { method:'DELETE' }); loadEvents(); renderAdminEvents(); } }
 async function renderAdminEvents(){
@@ -282,14 +281,11 @@ async function addActivity(){
   const fd = new FormData();
   fd.append('title', document.getElementById('actTitle').value); fd.append('text', document.getElementById('actText').value);
   if(document.getElementById('actImage').files[0]) fd.append('image', document.getElementById('actImage').files[0]);
-  
   const url = editActivityId ? '/api/admin/activities/' + editActivityId : '/api/admin/activities';
   const method = editActivityId ? 'PUT' : 'POST';
-
   try {
     if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
-    cancelEditActivity();
-    loadActivities(); renderAdminActivities();
+    cancelEditActivity(); loadActivities(); renderAdminActivities();
   } catch { alert('Ошибка.'); }
 }
 function editActivity(id) {
@@ -303,11 +299,8 @@ function editActivity(id) {
 }
 function cancelEditActivity() {
   editActivityId = null;
-  document.getElementById('actTitle').value = '';
-  document.getElementById('actText').value = '';
-  document.getElementById('actImage').value = '';
-  document.getElementById('actSubmitBtn').textContent = 'Добавить';
-  document.getElementById('actCancelBtn').style.display = 'none';
+  document.getElementById('actTitle').value = ''; document.getElementById('actText').value = ''; document.getElementById('actImage').value = '';
+  document.getElementById('actSubmitBtn').textContent = 'Добавить'; document.getElementById('actCancelBtn').style.display = 'none';
 }
 async function deleteActivity(id){ if(confirm('Удалить?')) { await fetch('/api/admin/activities/'+id, { method:'DELETE' }); loadActivities(); renderAdminActivities(); } }
 async function renderAdminActivities(){
@@ -326,14 +319,11 @@ async function addAbout(){
   const fd = new FormData();
   fd.append('name', document.getElementById('aboutName').value); fd.append('text', document.getElementById('aboutText').value);
   if(document.getElementById('aboutImage').files[0]) fd.append('image', document.getElementById('aboutImage').files[0]);
-  
   const url = editAboutId ? '/api/admin/about/' + editAboutId : '/api/admin/about';
   const method = editAboutId ? 'PUT' : 'POST';
-
   try {
     if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
-    cancelEditAbout();
-    loadAbout(); renderAdminAbout();
+    cancelEditAbout(); loadAbout(); renderAdminAbout();
   } catch { alert('Ошибка.'); }
 }
 function editAbout(id) {
@@ -347,11 +337,8 @@ function editAbout(id) {
 }
 function cancelEditAbout() {
   editAboutId = null;
-  document.getElementById('aboutName').value = '';
-  document.getElementById('aboutText').value = '';
-  document.getElementById('aboutImage').value = '';
-  document.getElementById('aboutSubmitBtn').textContent = 'Добавить';
-  document.getElementById('aboutCancelBtn').style.display = 'none';
+  document.getElementById('aboutName').value = ''; document.getElementById('aboutText').value = ''; document.getElementById('aboutImage').value = '';
+  document.getElementById('aboutSubmitBtn').textContent = 'Добавить'; document.getElementById('aboutCancelBtn').style.display = 'none';
 }
 async function deleteAbout(id){ if(confirm('Удалить?')) { await fetch('/api/admin/about/'+id, { method:'DELETE' }); loadAbout(); renderAdminAbout(); } }
 async function renderAdminAbout(){
@@ -362,6 +349,45 @@ async function renderAdminAbout(){
       <h4>${escapeHtml(a.name)}</h4><p>${escapeHtml(a.text)}</p>
       <button class="btn" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="editAbout(${a.id})">Изменить</button>
       <button class="del" onclick="deleteAbout(${a.id})">Удалить</button>
+    </div>`).join('') || '<p>Пусто</p>';
+}
+
+/* ================= АДМИН: ПАРТНЕРЫ ================= */
+async function addPartner(){
+  const fd = new FormData();
+  fd.append('name', document.getElementById('partnerName').value);
+  if(document.getElementById('partnerImage').files[0]) fd.append('image', document.getElementById('partnerImage').files[0]);
+  
+  const url = editPartnerId ? '/api/admin/partners/' + editPartnerId : '/api/admin/partners';
+  const method = editPartnerId ? 'PUT' : 'POST';
+  
+  try {
+    if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
+    cancelEditPartner(); loadPartners(); renderAdminPartners();
+  } catch { alert('Ошибка сохранения партнёра.'); }
+}
+function editPartner(id) {
+  const p = partnersData.find(x => x.id === id); if(!p) return;
+  editPartnerId = id;
+  document.getElementById('partnerName').value = p.name;
+  document.getElementById('partnerImage').value = '';
+  document.getElementById('partnerSubmitBtn').textContent = 'Сохранить';
+  document.getElementById('partnerCancelBtn').style.display = 'inline-block';
+}
+function cancelEditPartner() {
+  editPartnerId = null;
+  document.getElementById('partnerName').value = ''; document.getElementById('partnerImage').value = '';
+  document.getElementById('partnerSubmitBtn').textContent = 'Добавить'; document.getElementById('partnerCancelBtn').style.display = 'none';
+}
+async function deletePartner(id){ if(confirm('Удалить партнёра?')) { await fetch('/api/admin/partners/'+id, { method:'DELETE' }); loadPartners(); renderAdminPartners(); } }
+async function renderAdminPartners(){
+  const data = await (await fetch('/api/partners', { cache: 'no-store' })).json();
+  document.getElementById('adminPartnersList').innerHTML = (data.items || []).map(p=>`
+    <div class="admin-item">
+      ${p.image ? `<img src="${p.image}" style="max-width:100px; border-radius:6px; margin-bottom:6px;">` : ''}
+      <h4>${escapeHtml(p.name)}</h4>
+      <button class="btn" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="editPartner(${p.id})">Изменить</button>
+      <button class="del" onclick="deletePartner(${p.id})">Удалить</button>
     </div>`).join('') || '<p>Пусто</p>';
 }
 
@@ -387,7 +413,7 @@ function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 function formatDate(d){ if(!d) return ''; const dt = new Date(d); return isNaN(dt) ? d : dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); }
 
 document.addEventListener('DOMContentLoaded', () => { 
-  loadNews(0); loadEvents(); loadAbout(); loadActivities(); 
+  loadNews(0); loadEvents(); loadAbout(); loadActivities(); loadPartners(); 
   setInterval(async () => {
     const reqTab = document.getElementById('admin-requests');
     if (reqTab && reqTab.style.display === 'block') {
