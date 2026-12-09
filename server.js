@@ -9,27 +9,27 @@ const { CloudinaryStorage } = require('multer-storage-cloudinary-v2');
 const path     = require('path');
 const crypto   = require('crypto');
 
-/* ---------- КОНФИГ ---------- */
 const PORT           = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_HASH     = process.env.ADMIN_PASSWORD_HASH || '';
 const ADMIN_PLAIN    = process.env.ADMIN_PASSWORD || 'kravcenko_112333_ui_02923_yeasfdczz';
 
-/* ---------- БАЗА ДАННЫХ ---------- */
 const dbUrl = process.env.TURSO_DATABASE_URL || 'file:./data/data.sqlite';
 const authToken = process.env.TURSO_AUTH_TOKEN || undefined;
 const db = createClient({ url: dbUrl, authToken: authToken });
 
 async function initDb() {
   await db.execute(`CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, image TEXT, date TEXT);`);
-  await db.execute(`CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, image TEXT, date TEXT);`);
+  await db.execute(`CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, image TEXT, date TEXT, status TEXT DEFAULT 'future');`);
   await db.execute(`CREATE TABLE IF NOT EXISTS about(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, text TEXT, image TEXT);`);
   await db.execute(`CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, text TEXT, image TEXT);`);
   await db.execute(`CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY AUTOINCREMENT, fio TEXT, contact TEXT, message TEXT, reply TEXT, created_at TEXT);`);
+  
+  // Миграция для существующей базы (добавляем колонку, если ее нет)
+  try { await db.execute("ALTER TABLE events ADD COLUMN status TEXT DEFAULT 'future'"); } catch (e) {}
 }
 initDb().catch(console.error);
 
-/* ---------- CLOUDINARY ---------- */
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
@@ -41,7 +41,6 @@ const storage = new CloudinaryStorage({
 });
 const upload = multer({ storage: storage });
 
-/* ---------- APP ---------- */
 const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
@@ -53,7 +52,6 @@ app.use(session({
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.status(200).send('OK'));
 
-/* ---------- AUTH ---------- */
 function requireAuth(req, res, next) {
   if (req.session && req.session.admin) return next();
   res.status(401).json({ error: 'unauthorized' });
@@ -69,7 +67,6 @@ app.post('/api/admin/login', async (req, res) => {
 app.post('/api/admin/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
 app.get('/api/admin/me', (req, res) => res.json({ admin: !!(req.session && req.session.admin) }));
 
-/* ---------- ПУБЛИЧНЫЕ API ---------- */
 app.get('/api/news', async (req, res) => {
   const per = Math.max(1, Math.min(50, Number(req.query.per) || 3)), page = Math.max(0, Number(req.query.page) || 0);
   try {
@@ -101,7 +98,6 @@ app.post('/api/requests', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* ---------- АДМИН: ЗАПРОСЫ ---------- */
 app.get('/api/admin/requests', requireAuth, async (_req, res) => {
   try { res.json({ items: (await db.execute('SELECT * FROM requests ORDER BY id DESC')).rows }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -112,8 +108,6 @@ app.delete('/api/admin/requests/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM requests WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-/* ---------- АДМИН: ВСЕ ОСТАЛЬНОЕ (CRUD) ---------- */
-// Новости
 app.post('/api/admin/news', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO news(title,text,image,date) VALUES(?,?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null, req.body.date || new Date().toISOString().slice(0,10)] });
@@ -124,10 +118,10 @@ app.delete('/api/admin/news/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM news WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// События
+// Обновленный роут для событий (принимает status)
 app.post('/api/admin/events', requireAuth, upload.single('image'), async (req, res) => {
   try {
-    await db.execute({ sql: 'INSERT INTO events(title,text,image,date) VALUES(?,?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null, req.body.date || new Date().toISOString().slice(0,10)] });
+    await db.execute({ sql: 'INSERT INTO events(title,text,image,date,status) VALUES(?,?,?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null, req.body.date || new Date().toISOString().slice(0,10), req.body.status || 'future'] });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -135,7 +129,6 @@ app.delete('/api/admin/events/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM events WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// О нас
 app.post('/api/admin/about', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO about(name,text,image) VALUES(?,?,?)', args: [req.body.name, req.body.text, req.file ? req.file.path : null] });
@@ -146,7 +139,6 @@ app.delete('/api/admin/about/:id', requireAuth, async (req, res) => {
   try { await db.execute({ sql: 'DELETE FROM about WHERE id=?', args: [Number(req.params.id)] }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Активности
 app.post('/api/admin/activities', requireAuth, upload.single('image'), async (req, res) => {
   try {
     await db.execute({ sql: 'INSERT INTO activities(title,text,image) VALUES(?,?,?)', args: [req.body.title, req.body.text, req.file ? req.file.path : null] });
