@@ -39,13 +39,46 @@ a:hover{color:#fff}
 .section-title,.page-title{font-size:clamp(26px,4vw,38px);font-weight:800;margin-bottom:30px}
 .page-title{border-left:5px solid var(--accent);padding-left:16px}
 
-/* Карточки */
-.cards,.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
-.card{background:var(--card);border:1px solid #1d3a47;border-radius:14px;padding:24px;transition:.25s;display:block}
+/* Карточки (сделаны компактными) */
+.cards,.grid{
+  display:grid;
+  /* Уменьшили минимальную ширину, чтобы на телефоне влезало 2 штуки в ряд */
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:16px;
+}
+.card{
+  background:var(--card);
+  border:1px solid #1d3a47;
+  border-radius:12px;
+  padding:16px; 
+  transition:.25s;
+  display:flex;
+  flex-direction:column;
+  height:100%; 
+}
 .card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35)}
-.card-ico{font-size:34px;margin-bottom:12px}
-.card h3{font-size:19px;margin-bottom:8px}
-.card p{color:var(--muted);font-size:14px}
+.card-ico{font-size:28px;margin-bottom:10px}
+
+/* Обрезка текста троеточием */
+.card h3{
+  font-size:16px;
+  margin-bottom:6px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2; /* Максимум 2 строки */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card p{
+  color:var(--muted);
+  font-size:13px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3; /* Максимум 3 строки */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 0;
+}
 
 /* Партнёры */
 .partners{display:flex;flex-wrap:wrap;gap:14px}
@@ -53,19 +86,24 @@ a:hover{color:#fff}
 
 /* О нас */
 .about-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px}
-.person{background:var(--card);border-radius:16px;padding:26px;border:1px solid #1d3a47}
+.person{background:var(--card);border-radius:16px;padding:26px;border:1px solid #1d3a47;transition:.25s;}
 .person-photo{width:120px;height:120px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:44px;margin-bottom:18px;border:3px solid var(--accent)}
 .person h2{font-size:22px;margin-bottom:10px}
 .person p{color:var(--muted);margin-bottom:10px}
 
 /* Списки */
 .list{display:grid;gap:16px}
-.list-item{background:var(--card);border-radius:12px;padding:20px;border-left:4px solid var(--accent)}
-.list-item h3{margin-bottom:6px}
-.list-item p{color:var(--muted)}
+.list-item{background:var(--card);border-radius:12px;padding:20px;border-left:4px solid var(--accent);transition:.25s;}
 
-/* События / новости */
-.grid .card img{width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:12px}
+/* Эффект наведения для новых кликабельных карточек */
+.person:hover, .list-item:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+}
+
+/* События / новости (уменьшили фото) */
+.grid .card img{width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:10px}
 .card-date{font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
 
 /* Пагинация */
@@ -97,7 +135,7 @@ a:hover{color:#fff}
 .admin-header button{background:none;border:0;color:var(--text);font-size:22px;cursor:pointer}
 .admin-section{display:grid;gap:10px;margin-top:16px}
 .admin-section input,.admin-section textarea{background:var(--card);border:1px solid #245a6b;border-radius:8px;padding:10px;color:var(--text);font-family:inherit;font-size:14px;width:100%}
-.tabs{display:flex;gap:8px;margin:16px 0}
+.tabs{display:flex;gap:8px;margin:16px 0;flex-wrap:wrap;}
 .tab{background:var(--card);border:1px solid #245a6b;color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer}
 .tab.active{background:var(--accent);color:#04222b;font-weight:700}
 .admin-item{background:var(--card);border-radius:10px;padding:14px;margin-top:10px;font-size:14px;border:1px solid #1d3a47}
@@ -124,11 +162,8 @@ a:hover{color:#fff}
   .nav.open{display:flex}
   .hero-content{padding:60px 20px}
   .section{padding:40px 20px}
-}
-/* Эффект наведения для новых кликабельных карточек */
-.person:hover, .list-item:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent);
-  box-shadow: 0 12px 30px rgba(0,0,0,.35);
-  transition: .25s;
+  /* Делаем отступы в карточках еще меньше на телефоне */
+  .card{padding: 12px;}
+  .card h3{font-size: 14px;}
+  .card p{font-size: 12px;}
 }
