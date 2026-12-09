@@ -18,7 +18,7 @@ function showPage(id){
   if(id==='about')  loadAbout();
   if(id==='activities') loadActivities();
   if(id==='contact') resetForm();
-  if(id==='home')   loadPartners(); // Обновляем партнеров при возврате на главную
+  if(id==='home')   loadPartners();
 }
 
 /* ================= МОДАЛЬНОЕ ОКНО ================= */
@@ -39,6 +39,7 @@ function openNewsModal(index) { const n = newsData[index]; if(n) openModal(n.tit
 function openEventModal(index) { const e = eventsData[index]; if(e) openModal(e.title, formatDate(e.date), e.text, e.image); }
 function openActivityModal(index) { const a = activitiesData[index]; if(a) openModal(a.title, null, a.text, a.image); }
 function openAboutModal(index) { const a = aboutData[index]; if(a) openModal(a.name, null, a.text, a.image); }
+function openPartnerModal(index) { const p = partnersData[index]; if(p) openModal(p.name, null, p.text, p.image); }
 
 function closeModal(ev) {
   if (ev && ev.target && ev.target.id !== 'modalOverlay' && ev.target.className !== 'modal-close') return;
@@ -55,9 +56,9 @@ async function loadPartners() {
     const list = document.getElementById('publicPartnersList');
     if(!list) return;
     
-    list.innerHTML = partnersData.map(p => `
-      <div class="partner">
-        ${p.image ? `<img src="${p.image}" style="max-height:40px; border-radius:4px;" alt="${escapeHtml(p.name)}">` : ''}
+    list.innerHTML = partnersData.map((p, i) => `
+      <div class="partner" onclick="openPartnerModal(${i})" style="cursor:pointer;" title="Нажмите, чтобы узнать больше">
+        ${p.image ? `<img src="${p.image}" alt="${escapeHtml(p.name)}">` : ''}
         <span>${escapeHtml(p.name)}</span>
       </div>
     `).join('') || '<p style="color:#9fb8c2">Партнёры пока не добавлены.</p>';
@@ -356,6 +357,7 @@ async function renderAdminAbout(){
 async function addPartner(){
   const fd = new FormData();
   fd.append('name', document.getElementById('partnerName').value);
+  fd.append('text', document.getElementById('partnerText').value);
   if(document.getElementById('partnerImage').files[0]) fd.append('image', document.getElementById('partnerImage').files[0]);
   
   const url = editPartnerId ? '/api/admin/partners/' + editPartnerId : '/api/admin/partners';
@@ -370,13 +372,14 @@ function editPartner(id) {
   const p = partnersData.find(x => x.id === id); if(!p) return;
   editPartnerId = id;
   document.getElementById('partnerName').value = p.name;
+  document.getElementById('partnerText').value = p.text || '';
   document.getElementById('partnerImage').value = '';
   document.getElementById('partnerSubmitBtn').textContent = 'Сохранить';
   document.getElementById('partnerCancelBtn').style.display = 'inline-block';
 }
 function cancelEditPartner() {
   editPartnerId = null;
-  document.getElementById('partnerName').value = ''; document.getElementById('partnerImage').value = '';
+  document.getElementById('partnerName').value = ''; document.getElementById('partnerText').value = ''; document.getElementById('partnerImage').value = '';
   document.getElementById('partnerSubmitBtn').textContent = 'Добавить'; document.getElementById('partnerCancelBtn').style.display = 'none';
 }
 async function deletePartner(id){ if(confirm('Удалить партнёра?')) { await fetch('/api/admin/partners/'+id, { method:'DELETE' }); loadPartners(); renderAdminPartners(); } }
@@ -386,6 +389,7 @@ async function renderAdminPartners(){
     <div class="admin-item">
       ${p.image ? `<img src="${p.image}" style="max-width:100px; border-radius:6px; margin-bottom:6px;">` : ''}
       <h4>${escapeHtml(p.name)}</h4>
+      <p>${escapeHtml(p.text || '')}</p>
       <button class="btn" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="editPartner(${p.id})">Изменить</button>
       <button class="del" onclick="deletePartner(${p.id})">Удалить</button>
     </div>`).join('') || '<p>Пусто</p>';
