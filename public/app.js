@@ -28,7 +28,7 @@ function openModal(title, date, text, image) {
     dateEl.textContent = date;
     dateEl.style.display = 'block';
   } else {
-    dateEl.style.display = 'none'; // Скрываем дату, если её нет
+    dateEl.style.display = 'none'; 
   }
   
   document.getElementById('modalTitle').textContent = title;
@@ -111,7 +111,7 @@ async function loadAbout(){
     if(!list) return;
     list.innerHTML = aboutData.map((a, i)=>`
       <article class="person" onclick="openAboutModal(${i})" style="cursor:pointer;">
-        ${a.image ? `<img src="${a.image}" style="width:100%; border-radius:12px; margin-bottom:15px;">` : '<div class="person-photo">📷</div>'}
+        ${a.image ? `<img src="${a.image}" class="about-img">` : '<div class="person-photo">📷</div>'}
         <h2>${escapeHtml(a.name)}</h2><p>${escapeHtml(a.text)}</p>
       </article>`).join('') || '<p style="color:#9fb8c2">Информация появится позже.</p>';
   } catch(e) { console.error(e); }
@@ -126,7 +126,7 @@ async function loadActivities(){
     if(!list) return;
     list.innerHTML = activitiesData.map((a, i)=>`
       <div class="list-item" onclick="openActivityModal(${i})" style="cursor:pointer;">
-        ${a.image ? `<img src="${a.image}" style="width:100%; max-width:400px; border-radius:12px; margin-bottom:15px;">` : ''}
+        ${a.image ? `<img src="${a.image}" class="activity-img">` : ''}
         <h3>${escapeHtml(a.title)}</h3><p>${escapeHtml(a.text)}</p>
       </div>`).join('') || '<p style="color:#9fb8c2">Активности появятся позже.</p>';
   } catch(e) { console.error(e); }
