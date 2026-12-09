@@ -58,12 +58,7 @@
 
   <section class="container section">
     <h2 class="section-title">Наши партнёры</h2>
-    <div class="partners">
-      <div class="partner">Башня</div>
-      <div class="partner">Люди и территории</div>
-      <div class="partner">Таймыр-Экстрим</div>
-      <div class="partner">Blue Hole Dive</div>
-    </div>
+    <div class="partners" id="publicPartnersList"></div>
   </section>
 </main>
 
@@ -146,11 +141,12 @@
   </div>
 
   <div id="adminContent" style="display:none">
-    <div class="tabs">
+    <div class="tabs" style="flex-wrap: wrap;">
       <button class="tab active" onclick="adminTab('news')">Новости</button>
       <button class="tab" onclick="adminTab('events')">События</button>
       <button class="tab" onclick="adminTab('activities')">Активности</button>
       <button class="tab" onclick="adminTab('about')">О нас</button>
+      <button class="tab" onclick="adminTab('partners')">Партнёры</button>
       <button class="tab" onclick="adminTab('requests')">Запросы</button>
     </div>
 
@@ -210,6 +206,18 @@
         <button class="btn" id="aboutCancelBtn" style="display:none;" onclick="cancelEditAbout()">Отмена</button>
       </div>
       <div id="adminAboutList"></div>
+    </div>
+
+    <!-- НОВАЯ ВКЛАДКА ПАРТНЕРЫ -->
+    <div id="admin-partners" class="admin-section" style="display:none">
+      <h3>Партнёр</h3>
+      <input type="text" id="partnerName" placeholder="Название (например: Башня)">
+      <input type="file" id="partnerImage" accept="image/*">
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="partnerSubmitBtn" onclick="addPartner()">Добавить</button>
+        <button class="btn" id="partnerCancelBtn" style="display:none;" onclick="cancelEditPartner()">Отмена</button>
+      </div>
+      <div id="adminPartnersList"></div>
     </div>
 
     <div id="admin-requests" class="admin-section" style="display:none">
