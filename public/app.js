@@ -25,18 +25,23 @@ function showPage(id){
 function openModal(title, date, text, image) {
   document.getElementById('modalImage').src = image || '';
   document.getElementById('modalImage').style.display = image ? 'block' : 'none';
-  
   const dateEl = document.getElementById('modalDate');
   if(date) { dateEl.textContent = date; dateEl.style.display = 'block'; } 
   else { dateEl.style.display = 'none'; }
-  
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalText').textContent = text;
   document.getElementById('modalOverlay').classList.add('open');
 }
-
 function openNewsModal(index) { const n = newsData[index]; if(n) openModal(n.title, formatDate(n.date), n.text, n.image); }
-function openEventModal(index) { const e = eventsData[index]; if(e) openModal(e.title, formatDate(e.date), e.text, e.image); }
+function openEventModal(index) { 
+  const e = eventsData[index]; 
+  if(!e) return;
+  let dateStr = formatDate(e.date);
+  if (e.date_end && e.date_end !== e.date) {
+    dateStr += ' — ' + formatDate(e.date_end);
+  }
+  openModal(e.title, dateStr, e.text, e.image); 
+}
 function openActivityModal(index) { const a = activitiesData[index]; if(a) openModal(a.title, null, a.text, a.image); }
 function openAboutModal(index) { const a = aboutData[index]; if(a) openModal(a.name, null, a.text, a.image); }
 function openPartnerModal(index) { const p = partnersData[index]; if(p) openModal(p.name, null, p.text, p.image); }
@@ -46,16 +51,14 @@ function closeModal(ev) {
   document.getElementById('modalOverlay').classList.remove('open');
 }
 
-/* ================= ПАРТНЕРЫ (Публичная загрузка) ================= */
+/* ================= ПАРТНЕРЫ ================= */
 async function loadPartners() {
   try {
     const r = await fetch('/api/partners', { cache: 'no-store' });
     const d = await r.json();
     partnersData = d.items || [];
-    
     const list = document.getElementById('publicPartnersList');
     if(!list) return;
-    
     list.innerHTML = partnersData.map((p, i) => `
       <div class="partner" onclick="openPartnerModal(${i})" style="cursor:pointer;" title="Нажмите, чтобы узнать больше">
         ${p.image ? `<img src="${p.image}" alt="${escapeHtml(p.name)}">` : ''}
@@ -65,7 +68,7 @@ async function loadPartners() {
   } catch(e) { console.error("Error loading partners:", e); }
 }
 
-/* ================= ОСТАЛЬНЫЕ ЗАГРУЗКИ ================= */
+/* ================= НОВОСТИ ================= */
 async function loadNews(page=0){
   try {
     const r = await fetch(`/api/news?page=${page}&per=${NEWS_PER_PAGE}`, { cache: 'no-store' });
@@ -89,29 +92,60 @@ async function loadNews(page=0){
 function nextPage(){ if(currentNewsPage > 0) loadNews(currentNewsPage-1); }
 function prevPage(){ if(currentNewsPage < totalNewsPages-1) loadNews(currentNewsPage+1); }
 
+/* ================= УМНАЯ СОРТИРОВКА СОБЫТИЙ ================= */
 async function loadEvents(){
   try {
     const r = await fetch('/api/events', { cache: 'no-store' });
     const d = await r.json();
     eventsData = d.items || [];
-    const current = eventsData.filter(e => e.status === 'current');
-    const future = eventsData.filter(e => e.status === 'future' || !e.status); 
-    const past = eventsData.filter(e => e.status === 'past');
+    
+    // Получаем сегодняшнюю дату в формате YYYY-MM-DD
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+    const current = [];
+    const future = [];
+    const past = [];
+
+    eventsData.forEach(e => {
+      if (!e.date) return;
+      const start = e.date;
+      const end = e.date_end || e.date;
+
+      // Сравниваем строки YYYY-MM-DD (это самый надежный метод без багов с часовыми поясами)
+      if (todayStr >= start && todayStr <= end) {
+        current.push(e);
+      } else if (todayStr < start) {
+        future.push(e);
+      } else {
+        past.push(e);
+      }
+    });
+
+    // Сортируем: будущие по возрастанию, прошедшие по убыванию
+    future.sort((a, b) => a.date.localeCompare(b.date));
+    past.sort((a, b) => b.date.localeCompare(a.date));
+
     renderEventCards(current, 'eventsCurrentList');
     renderEventCards(future, 'eventsFutureList');
     renderEventCards(past, 'eventsPastList');
   } catch(e) { console.error(e); }
 }
+
 function renderEventCards(items, containerId) {
   const list = document.getElementById(containerId);
   if(!list) return;
   if(items.length === 0) { list.innerHTML = '<p style="color:#9fb8c2">Здесь пока нет событий.</p>'; return; }
   list.innerHTML = items.map((e, i)=>{
     const globalIndex = eventsData.findIndex(ev => ev.id === e.id);
+    let dateStr = formatDate(e.date);
+    if (e.date_end && e.date_end !== e.date) {
+        dateStr += ' — ' + formatDate(e.date_end);
+    }
     return `
     <article class="card" onclick="openEventModal(${globalIndex})" style="cursor:pointer;">
       ${e.image ? `<img src="${e.image}" alt="">` : ''}
-      <div class="card-date">${formatDate(e.date)}</div>
+      <div class="card-date">${dateStr}</div>
       <h3>${escapeHtml(e.title)}</h3>
       <p>${escapeHtml(e.text)}</p>
       <div class="read-more-btn">Читать далее →</div>
@@ -119,6 +153,7 @@ function renderEventCards(items, containerId) {
   }).join('');
 }
 
+/* ================= ОСТАЛЬНОЕ ================= */
 async function loadAbout(){
   try {
     const r = await fetch('/api/about', { cache: 'no-store' });
@@ -240,8 +275,10 @@ async function renderAdminNews(){
 async function addEvent(){
   const fd = new FormData();
   fd.append('title', document.getElementById('eventTitle').value); fd.append('text', document.getElementById('eventText').value); 
-  fd.append('date', document.getElementById('eventDate').value || ''); fd.append('status', document.getElementById('eventStatus').value);
+  fd.append('date', document.getElementById('eventDate').value || '');
+  fd.append('date_end', document.getElementById('eventDateEnd').value || '');
   if(document.getElementById('eventImage').files[0]) fd.append('image', document.getElementById('eventImage').files[0]);
+  
   const url = editEventId ? '/api/admin/events/' + editEventId : '/api/admin/events';
   const method = editEventId ? 'PUT' : 'POST';
   try {
@@ -255,14 +292,14 @@ function editEvent(id) {
   document.getElementById('eventTitle').value = e.title;
   document.getElementById('eventText').value = e.text;
   document.getElementById('eventDate').value = e.date;
-  document.getElementById('eventStatus').value = e.status || 'future';
+  document.getElementById('eventDateEnd').value = e.date_end || '';
   document.getElementById('eventImage').value = '';
   document.getElementById('eventSubmitBtn').textContent = 'Сохранить';
   document.getElementById('eventCancelBtn').style.display = 'inline-block';
 }
 function cancelEditEvent() {
   editEventId = null;
-  document.getElementById('eventTitle').value = ''; document.getElementById('eventText').value = ''; document.getElementById('eventDate').value = ''; document.getElementById('eventStatus').value = 'future'; document.getElementById('eventImage').value = '';
+  document.getElementById('eventTitle').value = ''; document.getElementById('eventText').value = ''; document.getElementById('eventDate').value = ''; document.getElementById('eventDateEnd').value = ''; document.getElementById('eventImage').value = '';
   document.getElementById('eventSubmitBtn').textContent = 'Добавить'; document.getElementById('eventCancelBtn').style.display = 'none';
 }
 async function deleteEvent(id){ if(confirm('Удалить?')) { await fetch('/api/admin/events/'+id, { method:'DELETE' }); loadEvents(); renderAdminEvents(); } }
@@ -271,7 +308,9 @@ async function renderAdminEvents(){
   document.getElementById('adminEventsList').innerHTML = (data.items || []).map(e=>`
     <div class="admin-item">
       ${e.image ? `<img src="${e.image}" style="max-width:100%;border-radius:6px;margin-bottom:6px">` : ''}
-      <h4>${escapeHtml(e.title)} <small>(${e.status})</small></h4><p>${escapeHtml(e.text)}</p>
+      <h4>${escapeHtml(e.title)}</h4>
+      <div class="meta">${formatDate(e.date)} ${e.date_end && e.date_end !== e.date ? '— ' + formatDate(e.date_end) : ''}</div>
+      <p>${escapeHtml(e.text)}</p>
       <button class="btn" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="editEvent(${e.id})">Изменить</button>
       <button class="del" onclick="deleteEvent(${e.id})">Удалить</button>
     </div>`).join('') || '<p>Пусто</p>';
@@ -356,13 +395,10 @@ async function renderAdminAbout(){
 /* ================= АДМИН: ПАРТНЕРЫ ================= */
 async function addPartner(){
   const fd = new FormData();
-  fd.append('name', document.getElementById('partnerName').value);
-  fd.append('text', document.getElementById('partnerText').value);
+  fd.append('name', document.getElementById('partnerName').value); fd.append('text', document.getElementById('partnerText').value);
   if(document.getElementById('partnerImage').files[0]) fd.append('image', document.getElementById('partnerImage').files[0]);
-  
   const url = editPartnerId ? '/api/admin/partners/' + editPartnerId : '/api/admin/partners';
   const method = editPartnerId ? 'PUT' : 'POST';
-  
   try {
     if(!(await fetch(url, { method: method, body: fd })).ok) throw new Error();
     cancelEditPartner(); loadPartners(); renderAdminPartners();
@@ -388,8 +424,7 @@ async function renderAdminPartners(){
   document.getElementById('adminPartnersList').innerHTML = (data.items || []).map(p=>`
     <div class="admin-item">
       ${p.image ? `<img src="${p.image}" style="max-width:100px; border-radius:6px; margin-bottom:6px;">` : ''}
-      <h4>${escapeHtml(p.name)}</h4>
-      <p>${escapeHtml(p.text || '')}</p>
+      <h4>${escapeHtml(p.name)}</h4><p>${escapeHtml(p.text || '')}</p>
       <button class="btn" style="padding:4px 8px;font-size:12px;margin-right:5px;" onclick="editPartner(${p.id})">Изменить</button>
       <button class="del" onclick="deletePartner(${p.id})">Удалить</button>
     </div>`).join('') || '<p>Пусто</p>';
