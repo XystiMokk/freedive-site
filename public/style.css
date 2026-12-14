@@ -35,12 +35,14 @@ a:hover{color:#fff}
 .section-title,.page-title{font-size:clamp(26px,4vw,38px);font-weight:800;margin-bottom:30px}
 .page-title{border-left:5px solid var(--accent);padding-left:16px}
 
-/* --- ОБЩИЕ КАРТОЧКИ --- */
+/* --- СЕТКА КАРТОЧЕК --- */
 .cards,.grid{
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
-  gap:16px;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:24px;
 }
+
+/* Карточки О нас, Активности, Новости */
 .card, .person, .list-item {
   background:var(--card);
   border:1px solid #1d3a47;
@@ -50,6 +52,10 @@ a:hover{color:#fff}
   display:flex;
   flex-direction:column;
   height:100%; 
+  /* Ограничиваем максимальную ширину карточки, чтобы она не растягивалась */
+  max-width: 400px;
+  margin: 0 auto;
+  width: 100%;
 }
 .card:hover, .person:hover, .list-item:hover {
   transform:translateY(-4px);
@@ -57,15 +63,15 @@ a:hover{color:#fff}
   box-shadow:0 12px 30px rgba(0,0,0,.35);
 }
 
-/* --- ЕДИНЫЙ РАЗМЕР КАРТИНОК ВО ВСЕХ КАРТОЧКАХ --- */
+/* --- КАРТИНКИ В КАРТОЧКАХ (МАЛЕНЬКИЕ) --- */
 .about-img, 
 .activity-img, 
 .grid .card img {
   width: 100%; 
-  height: 160px; /* Единая высота для всех */
+  height: 140px; /* Сделали маленькими и аккуратными */
   object-fit: cover; 
   border-radius: 8px; 
-  margin-bottom: 12px;
+  margin-bottom: 15px;
 }
 
 /* Тексты в карточках */
@@ -124,23 +130,16 @@ a:hover{color:#fff}
 .admin-item textarea{width:100%;background:#0d2431;border:1px solid #245a6b;border-radius:8px;padding:8px;color:var(--text);font-family:inherit;margin-top:6px; margin-bottom: 10px;}
 .admin-item .del{background:var(--danger);border:none;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px; display: inline-block;}
 
-/* --- МОДАЛЬНОЕ ОКНО (БОЛЬШАЯ КАРТИНКА) --- */
+/* --- МОДАЛЬНОЕ ОКНО (ВОЗВРАЩЕНО В ИСХОДНОЕ СОСТОЯНИЕ) --- */
 .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(4,22,30,0.85);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
 .modal-overlay.open{display:flex}
-.modal-content{background:#132f3d;border-radius:16px;padding:30px;max-width:800px;width:100%;max-height:90vh;overflow-y:auto;position:relative;border:1px solid #2fb4c6;box-shadow:0 20px 50px rgba(0,0,0,0.5);animation:fadeUp 0.3s ease;}
+.modal-content{background:#132f3d;border-radius:16px;padding:30px;max-width:700px;width:100%;max-height:90vh;overflow-y:auto;position:relative;border:1px solid #2fb4c6;box-shadow:0 20px 50px rgba(0,0,0,0.5);animation:fadeUp 0.3s ease;}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
 .modal-close{position:absolute;top:15px;right:15px;background:none;border:none;color:#9fb8c2;font-size:24px;cursor:pointer;}
 .modal-close:hover{color:#fff;}
 
-/* Картинка в модальном окне - большая, но не больше 60% высоты экрана */
-.modal-content img{
-  width:100%;
-  border-radius:8px;
-  margin-bottom:20px;
-  max-height:60vh; 
-  object-fit:contain; /* Чтобы фото не обрезалось в полном размере */
-  background: #0a1e29;
-}
+/* Большая картинка при клике */
+.modal-content img{width:100%;border-radius:8px;margin-bottom:20px;max-height:400px;object-fit:cover;}
 .modal-content h2{font-size:26px;margin-bottom:10px;color:#fff;}
 
 /* Ссылка "Читать далее" */
@@ -170,5 +169,5 @@ a:hover{color:#fff}
   .card, .person, .list-item {padding: 12px;}
   .card h3, .person h2, .list-item h3 {font-size: 16px;}
   .card p, .person p, .list-item p {font-size: 13px;}
-  .about-img, .activity-img, .grid .card img {height: 120px;} /* На телефоне делаем еще меньше */
+  .about-img, .activity-img, .grid .card img {height: 120px;} 
 }
