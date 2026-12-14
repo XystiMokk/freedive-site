@@ -35,74 +35,59 @@ a:hover{color:#fff}
 .section-title,.page-title{font-size:clamp(26px,4vw,38px);font-weight:800;margin-bottom:30px}
 .page-title{border-left:5px solid var(--accent);padding-left:16px}
 
+/* --- ОБЩИЕ КАРТОЧКИ --- */
 .cards,.grid{
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
   gap:16px;
 }
-.card{
-  background:var(--card);border:1px solid #1d3a47;border-radius:12px;
-  padding:16px; transition:.25s;display:flex;flex-direction:column;height:100%; 
+.card, .person, .list-item {
+  background:var(--card);
+  border:1px solid #1d3a47;
+  border-radius:12px;
+  padding:16px; 
+  transition:.25s;
+  display:flex;
+  flex-direction:column;
+  height:100%; 
 }
-.card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.35)}
-.card-ico{font-size:28px;margin-bottom:10px}
+.card:hover, .person:hover, .list-item:hover {
+  transform:translateY(-4px);
+  border-color:var(--accent);
+  box-shadow:0 12px 30px rgba(0,0,0,.35);
+}
 
-.card h3{
-  font-size:16px;margin-bottom:6px;line-height: 1.3;
-  display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden;
+/* --- ЕДИНЫЙ РАЗМЕР КАРТИНОК ВО ВСЕХ КАРТОЧКАХ --- */
+.about-img, 
+.activity-img, 
+.grid .card img {
+  width: 100%; 
+  height: 160px; /* Единая высота для всех */
+  object-fit: cover; 
+  border-radius: 8px; 
+  margin-bottom: 12px;
 }
-.card p{
-  color:var(--muted);font-size:13px;line-height: 1.4;
-  display: -webkit-box;-webkit-line-clamp: 3;-webkit-box-orient: vertical;overflow: hidden;
+
+/* Тексты в карточках */
+.card h3, .person h2, .list-item h3 {
+  font-size:18px; margin-bottom:6px; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card p, .person p, .list-item p {
+  color:var(--muted); font-size:14px; line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
   margin-bottom: 10px;
 }
+.person-photo{width:80px;height:80px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:12px;border:3px solid var(--accent)}
 
+.card-ico{font-size:28px;margin-bottom:10px}
+.card-date{font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+
+/* Партнёры */
 .partners{display:flex;flex-wrap:wrap;gap:14px}
 .partner{background:var(--bg2);padding:14px 22px;border-radius:10px;color:var(--muted);font-weight:600;border:1px solid #1d3a47; display: flex; align-items: center; gap: 10px; transition: .25s;}
 .partner:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35); color: #fff; }
 .partner img { max-height: 40px; max-width: 120px; object-fit: contain; border-radius: 4px; }
-
-.about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;}
-.person{
-  background:var(--card);border-radius:16px;padding:20px;border:1px solid #1d3a47;
-  transition:.25s; display:flex; flex-direction:column; max-width: 400px; margin: 0 auto;
-}
-.person:hover{transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
-.person-photo{width:100px;height:100px;border-radius:50%;background:#0d2431;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:18px;border:3px solid var(--accent)}
-.person h2{font-size:22px;margin-bottom:10px}
-
-.person p{
-  color:var(--muted);
-  margin-bottom:10px;
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.about-img {
-  width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;
-}
-
-.list{display:grid;gap:16px}
-.list-item{background:var(--card);border-radius:12px;padding:20px;border-left:4px solid var(--accent);transition:.25s;}
-.list-item:hover {transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px rgba(0,0,0,.35);}
-
-.list-item p{
-  color:var(--muted);
-  margin-bottom:10px;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.activity-img {
-  width: 100%; max-height: 250px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;
-}
-
-.grid .card img{width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:10px}
-.card-date{font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
 
 .pager{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:30px}
 
@@ -122,6 +107,7 @@ a:hover{color:#fff}
 .page.active{display:block;animation:fade .3s}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
+/* --- АДМИН-ПАНЕЛЬ --- */
 .admin-panel{position:fixed;right:0;top:0;height:100vh;width:min(520px,100%);background:#0a1e29;border-left:1px solid #1d3a47;padding:24px;overflow-y:auto;transform:translateX(100%);transition:.3s;z-index:200;box-shadow:-10px 0 40px rgba(0,0,0,.5);}
 .admin-panel.open{transform:none}
 .admin-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
@@ -138,15 +124,26 @@ a:hover{color:#fff}
 .admin-item textarea{width:100%;background:#0d2431;border:1px solid #245a6b;border-radius:8px;padding:8px;color:var(--text);font-family:inherit;margin-top:6px; margin-bottom: 10px;}
 .admin-item .del{background:var(--danger);border:none;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px; display: inline-block;}
 
+/* --- МОДАЛЬНОЕ ОКНО (БОЛЬШАЯ КАРТИНКА) --- */
 .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(4,22,30,0.85);z-index:300;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
 .modal-overlay.open{display:flex}
-.modal-content{background:#132f3d;border-radius:16px;padding:30px;max-width:700px;width:100%;max-height:90vh;overflow-y:auto;position:relative;border:1px solid #2fb4c6;box-shadow:0 20px 50px rgba(0,0,0,0.5);animation:fadeUp 0.3s ease;}
+.modal-content{background:#132f3d;border-radius:16px;padding:30px;max-width:800px;width:100%;max-height:90vh;overflow-y:auto;position:relative;border:1px solid #2fb4c6;box-shadow:0 20px 50px rgba(0,0,0,0.5);animation:fadeUp 0.3s ease;}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
 .modal-close{position:absolute;top:15px;right:15px;background:none;border:none;color:#9fb8c2;font-size:24px;cursor:pointer;}
 .modal-close:hover{color:#fff;}
-.modal-content img{width:100%;border-radius:8px;margin-bottom:20px;max-height:400px;object-fit:cover;}
+
+/* Картинка в модальном окне - большая, но не больше 60% высоты экрана */
+.modal-content img{
+  width:100%;
+  border-radius:8px;
+  margin-bottom:20px;
+  max-height:60vh; 
+  object-fit:contain; /* Чтобы фото не обрезалось в полном размере */
+  background: #0a1e29;
+}
 .modal-content h2{font-size:26px;margin-bottom:10px;color:#fff;}
 
+/* Ссылка "Читать далее" */
 .read-more-btn {
   margin-top: auto;
   padding-top: 10px;
@@ -156,9 +153,9 @@ a:hover{color:#fff}
   display: inline-block;
   transition: .2s;
 }
+.card:hover .read-more-btn,
 .person:hover .read-more-btn,
-.list-item:hover .read-more-btn,
-.card:hover .read-more-btn {
+.list-item:hover .read-more-btn {
   color: #fff;
   text-decoration: underline;
   transform: translateX(4px);
@@ -170,7 +167,8 @@ a:hover{color:#fff}
   .nav.open{display:flex}
   .hero-content{padding:60px 20px}
   .section{padding:40px 20px}
-  .card{padding: 12px;}
-  .card h3{font-size: 14px;}
-  .card p{font-size: 12px;}
+  .card, .person, .list-item {padding: 12px;}
+  .card h3, .person h2, .list-item h3 {font-size: 16px;}
+  .card p, .person p, .list-item p {font-size: 13px;}
+  .about-img, .activity-img, .grid .card img {height: 120px;} /* На телефоне делаем еще меньше */
 }
