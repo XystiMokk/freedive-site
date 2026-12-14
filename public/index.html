@@ -163,18 +163,17 @@
       <div id="adminNewsList"></div>
     </div>
 
+    <!-- ОБНОВЛЕННАЯ ФОРМА СОБЫТИЙ -->
     <div id="admin-events" class="admin-section" style="display:none">
       <h3>Событие</h3>
       <input type="text" id="eventTitle" placeholder="Название события">
       <textarea id="eventText" rows="4" placeholder="Краткое описание"></textarea>
-      <input type="date" id="eventDate">
       
-      <label style="color:var(--muted); font-size:14px; margin-top: 5px;">Статус события:</label>
-      <select id="eventStatus">
-        <option value="future">Предстоящее (Будущее)</option>
-        <option value="current">Нынешнее (Активное)</option>
-        <option value="past">Прошедшее</option>
-      </select>
+      <label style="color:var(--muted); font-size:14px;">Дата начала:</label>
+      <input type="date" id="eventDate">
+
+      <label style="color:var(--muted); font-size:14px;">Дата окончания (если 1 день - не заполняйте):</label>
+      <input type="date" id="eventDateEnd">
 
       <input type="file" id="eventImage" accept="image/*">
       <div style="display:flex; gap:10px;">
@@ -208,7 +207,6 @@
       <div id="adminAboutList"></div>
     </div>
 
-    <!-- ОБНОВЛЕННАЯ ВКЛАДКА ПАРТНЕРЫ -->
     <div id="admin-partners" class="admin-section" style="display:none">
       <h3>Партнёр</h3>
       <input type="text" id="partnerName" placeholder="Название (например: Башня)">
