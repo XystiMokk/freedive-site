@@ -80,12 +80,15 @@
   <div class="container section">
     <h1 class="page-title">События</h1>
     
-    <h2 class="sub-title" style="font-size:22px; margin-top:20px; margin-bottom:15px; color:var(--accent);">Активные (Нынешние)</h2>
-    <div id="eventsCurrentList" class="grid" style="margin-bottom: 40px;"></div>
-
-    <h2 class="sub-title" style="font-size:22px; margin-bottom:15px; color:var(--accent2);">Предстоящие (Будущие)</h2>
+    <!-- 1. СНАЧАЛА БУДУЩИЕ -->
+    <h2 class="sub-title" style="font-size:22px; margin-top:20px; margin-bottom:15px; color:var(--accent2);">Предстоящие (Будущие)</h2>
     <div id="eventsFutureList" class="grid" style="margin-bottom: 40px;"></div>
 
+    <!-- 2. ПОТОМ НЫНЕШНИЕ -->
+    <h2 class="sub-title" style="font-size:22px; margin-bottom:15px; color:var(--accent);">Активные (Нынешние)</h2>
+    <div id="eventsCurrentList" class="grid" style="margin-bottom: 40px;"></div>
+
+    <!-- 3. ВНИЗУ ПРОШЕДШИЕ -->
     <h2 class="sub-title" style="font-size:22px; margin-bottom:15px; color:var(--muted);">Прошедшие</h2>
     <div id="eventsPastList" class="grid"></div>
   </div>
@@ -163,7 +166,6 @@
       <div id="adminNewsList"></div>
     </div>
 
-    <!-- ОБНОВЛЕННАЯ ФОРМА СОБЫТИЙ -->
     <div id="admin-events" class="admin-section" style="display:none">
       <h3>Событие</h3>
       <input type="text" id="eventTitle" placeholder="Название события">
